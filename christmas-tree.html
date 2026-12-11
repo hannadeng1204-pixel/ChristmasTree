@@ -1,0 +1,3765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#020510" />
+  <title>星光圣诞树 · Winter Stardust</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #020510;
+      --bg-mid: #081329;
+      --bg-glow: #102344;
+      --gold: #f5d89a;
+      --gold-bright: #fff1c9;
+      --rose: #f8c8d8;
+      --ice: #bfe7ff;
+      --emerald: #6ee7b7;
+      --glass-bg: rgba(9, 16, 34, 0.56);
+      --glass-border: rgba(245, 216, 154, 0.24);
+      --text-main: rgba(255, 250, 240, 0.94);
+      --text-soft: rgba(226, 232, 248, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: radial-gradient(ellipse at 50% 62%, #0e1d3b 0%, #071024 44%, #020510 100%);
+      color: var(--text-main);
+      font-family: "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Subtle animated aurora backdrop veil */
+    .aurora-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.26;
+      mix-blend-mode: screen;
+      animation: auroraDrift 18s ease-in-out infinite alternate;
+    }
+
+    .aurora-1 {
+      width: 55vw;
+      height: 45vh;
+      top: -12vh;
+      left: 10vw;
+      background: radial-gradient(circle, rgba(56, 189, 148, 0.36), rgba(30, 64, 135, 0.08) 70%, transparent);
+    }
+
+    .aurora-2 {
+      width: 50vw;
+      height: 42vh;
+      top: 8vh;
+      right: -8vw;
+      background: radial-gradient(circle, rgba(245, 200, 128, 0.22), rgba(147, 197, 253, 0.14) 65%, transparent);
+      animation-delay: -6s;
+      animation-duration: 22s;
+    }
+
+    .aurora-3 {
+      width: 60vw;
+      height: 36vh;
+      bottom: -14vh;
+      left: 20vw;
+      background: radial-gradient(circle, rgba(244, 174, 198, 0.16), rgba(37, 99, 235, 0.12) 65%, transparent);
+      animation-delay: -11s;
+      animation-duration: 25s;
+    }
+
+    @keyframes auroraDrift {
+      0% { transform: translate3d(-2%, -2%, 0) scale(1); }
+      50% { transform: translate3d(3%, 2%, 0) scale(1.08); }
+      100% { transform: translate3d(-1%, 4%, 0) scale(0.96); }
+    }
+
+    /* Main Three.js canvas & 2D hand-trail FX canvas */
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+      touch-action: none;
+    }
+
+    #trail-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* HUD Layer */
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Top Left Title */
+    .brand-header {
+      position: absolute;
+      top: 26px;
+      left: 30px;
+      pointer-events: auto;
+    }
+
+    .brand-en {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: rgba(245, 216, 154, 0.72);
+      margin-bottom: 5px;
+    }
+
+    .brand-title {
+      font-size: clamp(20px, 2.4vw, 28px);
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      background: linear-gradient(120deg, #fff9ea 0%, #f5d89a 48%, #e2f1ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 28px rgba(245, 216, 154, 0.22);
+    }
+
+    .brand-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+      font-weight: 300;
+    }
+
+    /* Top Right Controls */
+    .top-controls {
+      position: absolute;
+      top: 26px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      letter-spacing: 0.08em;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-btn:hover {
+      border-color: rgba(245, 216, 154, 0.56);
+      background: rgba(20, 32, 62, 0.72);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(245, 216, 154, 0.14);
+    }
+
+    .pill-btn.active {
+      border-color: rgba(245, 216, 154, 0.72);
+      background: rgba(245, 216, 154, 0.16);
+      color: var(--gold-bright);
+    }
+
+    .pill-btn .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    /* Orb-Anchored Floating Warm Whispers (Appear right at each touched particle!) */
+    .orb-whisper-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      overflow: hidden;
+    }
+
+    .orb-whisper {
+      position: absolute;
+      left: 0;
+      top: 0;
+      max-width: min(296px, calc(100vw - 36px));
+      padding: 11px 16px 12px;
+      border-radius: 15px;
+      background: radial-gradient(circle at 50% 0%, rgba(20, 34, 68, 0.56), rgba(7, 13, 28, 0.44));
+      border: 1px solid rgba(245, 216, 154, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.34),
+        0 0 26px rgba(245, 216, 154, 0.14),
+        inset 0 1px 0 rgba(255, 249, 232, 0.16);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .orb-whisper.visible {
+      opacity: 1;
+    }
+
+    .orb-whisper::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -17px;
+      width: 1px;
+      height: 16px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(245, 216, 154, 0.65), rgba(245, 216, 154, 0));
+    }
+
+    .orb-whisper.below::after {
+      bottom: auto;
+      top: -17px;
+      background: linear-gradient(0deg, rgba(245, 216, 154, 0.65), rgba(245, 216, 154, 0));
+    }
+
+    .whisper-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      margin-bottom: 5px;
+      opacity: 0.9;
+    }
+
+    .whisper-text {
+      font-size: clamp(13.5px, 1.35vw, 15.5px);
+      line-height: 1.62;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: #fffaf0;
+      text-shadow: 0 1px 12px rgba(2, 5, 16, 0.85), 0 0 16px rgba(245, 216, 154, 0.32);
+    }
+
+    .whisper-note {
+      margin-top: 5px;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: rgba(245, 216, 154, 0.68);
+      font-weight: 300;
+    }
+
+    /* Bottom Left Dynamic Hint & Progress */
+    .bottom-left-hud {
+      position: absolute;
+      left: 30px;
+      bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: min(380px, calc(100vw - 300px));
+      pointer-events: auto;
+    }
+
+    .state-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: var(--glass-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: rgba(255, 249, 236, 0.88);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      transition: all 0.4s ease;
+    }
+
+    .state-hint .pulse-orb {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+      flex-shrink: 0;
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+
+    .state-hint.scattered .pulse-orb {
+      background: var(--ice);
+      box-shadow: 0 0 12px var(--ice);
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.72; }
+      50% { transform: scale(1.22); opacity: 1; }
+    }
+
+    .warmth-progress {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+      padding-left: 6px;
+    }
+
+    .progress-bar-wrap {
+      width: 96px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #f5d89a, #f8c8d8, #bfe7ff);
+      box-shadow: 0 0 10px rgba(245, 216, 154, 0.65);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Gesture Guide Popover */
+    .guide-panel {
+      position: absolute;
+      top: 74px;
+      right: 28px;
+      width: 314px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: rgba(8, 15, 32, 0.84);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      visibility: hidden;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .guide-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+    }
+
+    .guide-title {
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .guide-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(242, 245, 255, 0.86);
+    }
+
+    .guide-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: rgba(245, 216, 154, 0.12);
+      border: 1px solid rgba(245, 216, 154, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .guide-foot {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-soft);
+    }
+
+    .guide-quick-row {
+      margin-top: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-chip {
+      appearance: none;
+      border: 1px solid rgba(245, 216, 154, 0.28);
+      background: rgba(245, 216, 154, 0.09);
+      color: rgba(255, 248, 232, 0.92);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .quick-chip:hover {
+      background: rgba(245, 216, 154, 0.24);
+      border-color: rgba(245, 216, 154, 0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Exquisite Christmas Greeting Card Modal (Triggered by Two-Finger Pinch 👌) */
+    .card-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(10, 18, 38, 0.52), rgba(2, 5, 16, 0.78));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+    }
+
+    .card-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .xmas-card {
+      position: relative;
+      width: min(440px, calc(100vw - 32px));
+      padding: 34px 30px 28px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(245, 216, 154, 0.14), transparent 56%),
+        radial-gradient(circle at 15% 100%, rgba(248, 200, 216, 0.12), transparent 52%),
+        linear-gradient(155deg, rgba(16, 28, 58, 0.94), rgba(7, 13, 30, 0.96));
+      border: 1px solid rgba(245, 216, 154, 0.48);
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.65),
+        0 0 60px rgba(245, 216, 154, 0.18),
+        inset 0 1px 0 rgba(255, 249, 232, 0.25);
+      text-align: center;
+      transform: translateY(22px) scale(0.92);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .card-backdrop.open .xmas-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Inner ornate gold frame */
+    .xmas-card::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 18px;
+      border: 1px solid rgba(245, 216, 154, 0.22);
+      pointer-events: none;
+    }
+
+    .card-crest {
+      font-size: 28px;
+      line-height: 1;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 0 16px rgba(245, 216, 154, 0.72));
+      animation: softPulse 2.8s ease-in-out infinite;
+    }
+
+    .card-kicker {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      color: rgba(245, 216, 154, 0.82);
+      margin-bottom: 10px;
+    }
+
+    .card-heading {
+      font-size: clamp(20px, 4.5vw, 25px);
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      background: linear-gradient(120deg, #fffaf0 0%, #f5d89a 55%, #fbcfe8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+
+    .card-divider {
+      width: 90px;
+      height: 1px;
+      margin: 0 auto 18px;
+      background: linear-gradient(90deg, transparent, rgba(245, 216, 154, 0.75), transparent);
+    }
+
+    .card-body {
+      font-size: clamp(14px, 3.4vw, 15.5px);
+      line-height: 1.95;
+      letter-spacing: 0.06em;
+      color: rgba(255, 250, 240, 0.9);
+      font-weight: 300;
+      margin-bottom: 18px;
+      white-space: pre-line;
+    }
+
+    .card-sign {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: rgba(245, 216, 154, 0.76);
+      margin-bottom: 22px;
+    }
+
+    .card-actions {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-btn {
+      appearance: none;
+      border: 1px solid rgba(245, 216, 154, 0.42);
+      background: rgba(245, 216, 154, 0.14);
+      color: var(--gold-bright);
+      font-family: inherit;
+      font-size: 12.5px;
+      letter-spacing: 0.1em;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .card-btn:hover {
+      background: rgba(245, 216, 154, 0.26);
+      box-shadow: 0 0 20px rgba(245, 216, 154, 0.25);
+    }
+
+    .card-btn.secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 250, 240, 0.85);
+    }
+
+    /* Bottom Right Camera Feed Widget */
+    .camera-dock {
+      position: absolute;
+      right: 24px;
+      bottom: 24px;
+      width: 246px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: rgba(7, 13, 28, 0.78);
+      border: 1px solid rgba(245, 216, 154, 0.34);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.56),
+        0 0 28px rgba(245, 216, 154, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      pointer-events: auto;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+    }
+
+    .camera-dock.minimized .camera-stage {
+      height: 0;
+      opacity: 0;
+    }
+
+    .camera-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(14, 24, 48, 0.65);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 248, 232, 0.85);
+    }
+
+    .cam-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .cam-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: all 0.3s ease;
+    }
+
+    .cam-live-dot.live {
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+    }
+
+    .cam-live-dot.error {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    .cam-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cam-mini-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .cam-mini-btn:hover {
+      background: rgba(245, 216, 154, 0.2);
+      border-color: rgba(245, 216, 154, 0.45);
+    }
+
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      height: 158px;
+      background: radial-gradient(circle at 50% 45%, #122142 0%, #060c1b 100%);
+      overflow: hidden;
+      transition: height 0.3s ease, opacity 0.25s ease;
+    }
+
+    #webcam-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      filter: brightness(0.92) contrast(1.06) saturate(0.92);
+    }
+
+    #hand-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .camera-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 26px rgba(2, 5, 16, 0.72);
+    }
+
+    .camera-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      gap: 9px;
+      background: rgba(6, 11, 24, 0.84);
+      transition: opacity 0.35s ease;
+    }
+
+    .camera-fallback.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .camera-fallback p {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-soft);
+    }
+
+    .cam-start-btn {
+      appearance: none;
+      border: 1px solid rgba(245, 216, 154, 0.52);
+      background: rgba(245, 216, 154, 0.16);
+      color: var(--gold-bright);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .cam-start-btn:hover {
+      background: rgba(245, 216, 154, 0.28);
+      box-shadow: 0 0 18px rgba(245, 216, 154, 0.25);
+    }
+
+    .camera-gesture-bar {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(5, 10, 22, 0.88);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11.5px;
+      letter-spacing: 0.05em;
+      color: var(--gold-bright);
+    }
+
+    .gesture-badge-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Intro Subtitle */
+    .intro-caption {
+      position: absolute;
+      left: 50%;
+      bottom: 12%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 1s ease, transform 1s ease;
+      z-index: 6;
+    }
+
+    .intro-caption.fade-out {
+      opacity: 0;
+      transform: translateX(-50%) translateY(10px);
+    }
+
+    .intro-caption p {
+      font-size: clamp(14px, 1.8vw, 18px);
+      letter-spacing: 0.24em;
+      color: rgba(255, 245, 220, 0.88);
+      text-shadow: 0 0 24px rgba(245, 216, 154, 0.45);
+    }
+
+    @media (max-width: 880px) {
+      .brand-en,
+      .brand-sub {
+        display: none;
+      }
+      .brand-header {
+        top: 18px;
+        left: 18px;
+      }
+      .top-controls {
+        top: 16px;
+        right: 16px;
+        gap: 6px;
+      }
+      .pill-btn {
+        padding: 6px 11px;
+        font-size: 11.5px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .brand-header {
+        top: calc(14px + env(safe-area-inset-top));
+        left: 14px;
+      }
+      .brand-title {
+        font-size: 19px;
+        letter-spacing: 0.12em;
+      }
+      .top-controls {
+        top: calc(12px + env(safe-area-inset-top));
+        right: 14px;
+        gap: 6px;
+      }
+      .pill-btn {
+        padding: 6px 10px;
+        font-size: 11.5px;
+      }
+      .guide-panel {
+        top: calc(56px + env(safe-area-inset-top));
+        right: 14px;
+        width: min(300px, calc(100vw - 28px));
+      }
+      .camera-dock {
+        width: 152px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        border-radius: 15px;
+      }
+      .camera-stage {
+        height: 106px;
+      }
+      .camera-header {
+        padding: 6px 9px;
+        font-size: 10.5px;
+      }
+      .camera-gesture-bar {
+        padding: 6px 9px;
+        font-size: 10.5px;
+      }
+      .camera-fallback p {
+        font-size: 10.5px;
+        line-height: 1.45;
+      }
+      .cam-start-btn {
+        font-size: 11px;
+        padding: 5px 11px;
+      }
+      .bottom-left-hud {
+        left: 12px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        max-width: calc(100vw - 178px);
+        gap: 7px;
+      }
+      .state-hint {
+        font-size: 11px;
+        line-height: 1.45;
+        padding: 7px 10px;
+        border-radius: 13px;
+      }
+      .warmth-progress {
+        font-size: 11px;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .progress-bar-wrap {
+        width: 72px;
+      }
+      .orb-whisper {
+        max-width: min(230px, calc(100vw - 32px));
+        padding: 9px 13px 10px;
+      }
+      .intro-caption {
+        bottom: 26%;
+        width: 86vw;
+      }
+    }
+
+    @media (max-width: 440px) {
+      #btn-sound-label {
+        display: none;
+      }
+      .brand-title {
+        font-size: 17px;
+      }
+      .camera-dock {
+        width: 150px;
+      }
+      .camera-header {
+        padding: 6px 7px;
+        font-size: 10px;
+      }
+      .cam-actions {
+        gap: 4px;
+      }
+      .cam-mini-btn {
+        padding: 2px 5px;
+        font-size: 10px;
+      }
+      .camera-stage {
+        height: 100px;
+      }
+      .bottom-left-hud {
+        max-width: calc(100vw - 174px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle Aurora Veil -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-blob aurora-1"></div>
+    <div class="aurora-blob aurora-2"></div>
+    <div class="aurora-blob aurora-3"></div>
+  </div>
+
+  <!-- 3D Particle Canvas & 2D Hand Sparkle Trail -->
+  <canvas id="scene-canvas"></canvas>
+  <canvas id="trail-canvas"></canvas>
+
+  <!-- Minimalist Ethereal HUD -->
+  <div class="hud">
+    <header class="brand-header">
+      <div class="brand-en">WINTER STARDUST · INTERACTIVE TREE</div>
+      <h1 class="brand-title">星光圣诞树</h1>
+      <p class="brand-sub">掌心轻展，邂逅散落冬夜的温柔星光</p>
+    </header>
+
+    <div class="top-controls">
+      <button id="btn-mode" class="pill-btn" title="也可通过手势或空格键切换">
+        <span class="dot"></span>
+        <span id="btn-mode-label">散开星海</span>
+      </button>
+      <button id="btn-sound" class="pill-btn" title="开启或关闭星光风铃音效">
+        <span id="btn-sound-icon">🔇</span>
+        <span id="btn-sound-label">星光音效</span>
+      </button>
+      <button id="btn-guide" class="pill-btn" title="查看手势互动说明">
+        <span>✦</span>
+        <span>手势指南</span>
+      </button>
+    </div>
+
+    <!-- Collapsible Gesture Guide -->
+    <aside id="guide-panel" class="guide-panel" aria-label="手势互动指南">
+      <div class="guide-title">
+        <span>✦ 手势互动指南（单手/双手皆可）</span>
+        <button id="btn-guide-close" class="cam-mini-btn">收起</button>
+      </div>
+      <ul class="guide-list">
+        <li class="guide-item">
+          <div class="guide-icon">🖐️</div>
+          <div><strong>五指张开 &amp; 滑动</strong><br>圣诞树化作流动星海，划过<strong>大星辰</strong>浮现温暖句子</div>
+        </li>
+        <li class="guide-item">
+          <div class="guide-icon">🙏</div>
+          <div><strong>五指并拢 / 双手合拢</strong><br>粒子如星光漩涡重新汇聚成圣诞树</div>
+        </li>
+        <li class="guide-item">
+          <div class="guide-icon">☝️</div>
+          <div><strong>竖起单指（食指）</strong><br>漫天星光凝聚成一颗浪漫跳动的<strong>立体爱心</strong></div>
+        </li>
+        <li class="guide-item">
+          <div class="guide-icon">✌️</div>
+          <div><strong>双指张开（剪刀手）</strong><br>粒子幻化为金色星尘 <strong>MERRY CHRISTMAS</strong></div>
+        </li>
+        <li class="guide-item">
+          <div class="guide-icon">🤞</div>
+          <div><strong>食指和中指捏合（双指贴拢）</strong><br>为你展开一张专属<strong>冬日圣诞节贺卡</strong></div>
+        </li>
+      </ul>
+      <div class="guide-quick-row" aria-label="快捷预览形态">
+        <button class="quick-chip" data-quick-mode="tree">🎄 圣诞树</button>
+        <button class="quick-chip" data-quick-mode="scattered">✨ 星海</button>
+        <button class="quick-chip" data-quick-mode="heart">❤️ 爱心</button>
+        <button class="quick-chip" data-quick-mode="text">🌟 圣诞字</button>
+        <button class="quick-chip" data-quick-card="open">💌 贺卡</button>
+      </div>
+      <div class="guide-foot">
+        小贴士：单手/双手皆可识别；手机也支持双指张合与滑动星海。
+      </div>
+    </aside>
+
+    <!-- Orb-Anchored Floating Warm Whispers Layer -->
+    <section id="orb-whisper-layer" class="orb-whisper-layer" aria-live="polite"></section>
+
+    <!-- Exquisite Christmas Greeting Card Overlay (Two-Finger Pinch 👌) -->
+    <div id="card-backdrop" class="card-backdrop" role="dialog" aria-modal="true" aria-label="圣诞节贺卡">
+      <article class="xmas-card">
+        <div class="card-crest">✦ 🎄 ✦</div>
+        <div class="card-kicker">MERRY CHRISTMAS · 2026</div>
+        <h2 id="card-heading" class="card-heading">愿今夜星光，落满你心间</h2>
+        <div class="card-divider"></div>
+        <p id="card-body" class="card-body"></p>
+        <div id="card-sign" class="card-sign">—— 致此刻被冬日偏爱的你</div>
+        <div class="card-actions">
+          <button id="btn-card-next" class="card-btn">✦ 换一封祝福</button>
+          <button id="btn-card-close" class="card-btn secondary">收起贺卡</button>
+        </div>
+      </article>
+    </div>
+
+    <!-- Intro Caption -->
+    <div id="intro-caption" class="intro-caption">
+      <p>星尘汇聚，为你点亮今夜的圣诞树…</p>
+    </div>
+
+    <!-- Bottom-Left Live Hint & Progress -->
+    <div class="bottom-left-hud">
+      <div id="state-hint" class="state-hint">
+        <span class="pulse-orb"></span>
+        <span id="state-hint-text">星尘正在汇聚成圣诞树…</span>
+      </div>
+      <div class="warmth-progress">
+        <span id="progress-label">已点亮 0 / 18 份冬日温暖</span>
+        <div class="progress-bar-wrap">
+          <div id="progress-fill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Live Hand Camera Preview -->
+    <section id="camera-dock" class="camera-dock" aria-label="手势识别镜头画面">
+      <div class="camera-header">
+        <div class="cam-title-wrap">
+          <span id="cam-live-dot" class="cam-live-dot"></span>
+          <span>手势镜头</span>
+        </div>
+        <div class="cam-actions">
+          <button id="btn-cam-toggle" class="cam-mini-btn" title="开启或暂停摄像头">开启</button>
+          <button id="btn-cam-min" class="cam-mini-btn" title="折叠或展开画面">—</button>
+        </div>
+      </div>
+      <div class="camera-stage">
+        <video id="webcam-video" playsinline webkit-playsinline muted autoplay></video>
+        <canvas id="hand-overlay"></canvas>
+        <div class="camera-vignette"></div>
+        <div id="camera-fallback" class="camera-fallback">
+          <p id="camera-fallback-msg">正在准备手势镜头，允许摄像头权限即可挥手互动</p>
+          <button id="btn-cam-retry" class="cam-start-btn">开启镜头互动</button>
+        </div>
+      </div>
+      <div class="camera-gesture-bar">
+        <span id="gesture-badge" class="gesture-badge-text">✨ 等待开启手势识别</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- External Libraries (UMD builds work smoothly on both HTTP and local file://) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+       * 1. CURATED WARM SENTENCES (18 Luminous Memory Star Orbs)
+       * ===================================================================== */
+      const WARM_QUOTES = [
+        {
+          tag: "冬夜微光",
+          text: "愿你在漫长冬夜里，永远有一束为你而亮的光。",
+          note: "May a quiet light always glow for you"
+        },
+        {
+          tag: "星雪来信",
+          text: "所有悄悄走过的路，都会在某个雪夜开出星光。",
+          note: "Every silent step blooms into starlight"
+        },
+        {
+          tag: "掌心炉火",
+          text: "世界或许偶尔寒冷，但你本身就是一团温柔的炉火。",
+          note: "You carry warmth wherever you go"
+        },
+        {
+          tag: "慢行冬日",
+          text: "不必急着赶路，今晚的雪花和星辰都愿意陪你慢慢走。",
+          note: "Take your time beneath the winter stars"
+        },
+        {
+          tag: "岁末偏爱",
+          text: "这一年辛苦了，愿接下来的每一天都被偏爱与暖意包围。",
+          note: "You have done wonderfully this year"
+        },
+        {
+          tag: "常青善意",
+          text: "那些你以为微小的善意，早已在某个人心里长成了常青树。",
+          note: "Quiet kindness stays evergreen"
+        },
+        {
+          tag: "新岁清风",
+          text: "愿新岁的风吹散所有疲惫，只留下热茶、欢笑和久别重逢。",
+          note: "Warm tea, gentle laughter, bright days ahead"
+        },
+        {
+          tag: "初雪浪漫",
+          text: "你值得世间所有的浪漫，就像冬日初雪恰好落进温热的掌心。",
+          note: "You deserve every gentle wonder"
+        },
+        {
+          tag: "云上银河",
+          text: "就算偶尔乌云遮月，云层之上依然有一整片为你闪烁的银河。",
+          note: "Above the clouds, a galaxy still shines"
+        },
+        {
+          tag: "辞旧迎光",
+          text: "把遗憾交给旧年的雪，把期待留给明天的光。",
+          note: "Let snow keep yesterday, keep light for tomorrow"
+        },
+        {
+          tag: "悄悄惦记",
+          text: "有人在悄悄惦记你，也有温柔的好运正在赶来的路上。",
+          note: "Good things are quietly on their way"
+        },
+        {
+          tag: "奔赴热爱",
+          text: "愿你被这个世界温柔以待，也能永远保有奔赴热爱的心。",
+          note: "Stay soft, stay radiant"
+        },
+        {
+          tag: "繁星之约",
+          text: "黑夜从来不是终点，它是为了让你更清楚地看见满天繁星。",
+          note: "Night reveals the brightest constellations"
+        },
+        {
+          tag: "触手温暖",
+          text: "冬天的意义，就是让人更懂得珍惜每一份触手可及的温暖。",
+          note: "Cherish every small warmth within reach"
+        },
+        {
+          tag: "微光成树",
+          text: "慢慢来也没关系，最美的圣诞树也是一颗颗微光汇聚而成的。",
+          note: "Little sparks gather into magic"
+        },
+        {
+          tag: "岁岁欢愉",
+          text: "愿你眼中常有星河，心底永藏暖春，岁岁常欢愉。",
+          note: "Starlight in your eyes, spring in your heart"
+        },
+        {
+          tag: "星尘祈愿",
+          text: "此刻落下的每一粒星尘，都在替你许下平安顺遂的心愿。",
+          note: "Peace, joy, and soft winter blessings"
+        },
+        {
+          tag: "圣诞快乐",
+          text: "圣诞快乐，愿你爱的人都在身旁，愿你的梦想都闪闪发光。",
+          note: "Merry Christmas & Warmest Wishes"
+        }
+      ];
+
+      const CHRISTMAS_CARDS = [
+        {
+          heading: "愿今夜星光，落满你心间",
+          body: "漫长冬夜里，雪花轻轻落在窗台，\n而最温柔的一束光，正顺着星河奔向你。\n愿你岁岁平安，眼中常有光亮，\n所念皆如愿，所行皆坦途。",
+          sign: "—— 圣诞快乐 · 愿你被世界温柔以待"
+        },
+        {
+          heading: "把整个冬天的浪漫送给你",
+          body: "这一年你悄悄走过许多路，\n也攒下了数不清的温柔与勇敢。\n今晚不必赶路，听听风雪与铃声，\n愿热茶常暖，所爱常伴身旁。",
+          sign: "—— Merry Christmas & Warmest Wishes"
+        },
+        {
+          heading: "一颗星辰，替你许下心愿",
+          body: "当所有微光重新聚成常青树，\n旧年的疲惫都交给今夜的雪。\n愿新岁里的每一场相遇都恰逢其时，\n愿你永远自由、明朗、闪闪发光。",
+          sign: "—— 2026 冬日星光来信"
+        },
+        {
+          heading: "愿你成为自己的小太阳",
+          body: "哪怕寒风凛冽，\n也总有人在默默惦记着你的冷暖。\n愿铃铛响起时，好运与欢笑一同敲门，\n祝你圣诞快乐，不止今夜，更是朝朝暮暮。",
+          sign: "—— 致闪闪发光的你"
+        },
+        {
+          heading: "冬日有雪，心里有春",
+          body: "你值得世间一切美好的事物：\n一场恰到好处的初雪，一杯温热的甜饮，\n一棵为你点亮的星光圣诞树，\n以及往后余生数不尽的平安喜乐。",
+          sign: "—— 圣诞快乐 · 岁岁常欢愉"
+        }
+      ];
+
+      /* =====================================================================
+       * 2. SYNTHESIZED CELESTA / MUSIC-BOX WEB AUDIO ENGINE
+       * ===================================================================== */
+      class StarlightAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = false;
+          this.scale = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+          this.noteIdx = 0;
+          this.ambientTimer = null;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+          return true;
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) {
+            this.ensureContext();
+            this.playBell(783.99, 0.14, 1.4);
+            this.startAmbient();
+          } else {
+            this.stopAmbient();
+          }
+          return this.enabled;
+        }
+
+        playBell(freq, volume = 0.12, duration = 1.8) {
+          if (!this.enabled || !this.ensureContext()) return;
+          const now = this.ctx.currentTime;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc1.type = "sine";
+          osc2.type = "triangle";
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          const gain2 = this.ctx.createGain();
+          gain2.gain.setValueAtTime(0.24, now);
+
+          osc1.connect(gain);
+          osc2.connect(gain2);
+          gain2.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + duration + 0.05);
+          osc2.stop(now + duration + 0.05);
+        }
+
+        playOrbChime() {
+          if (!this.enabled) return;
+          const freq = this.scale[this.noteIdx % this.scale.length];
+          this.noteIdx++;
+          this.playBell(freq, 0.14, 2.2);
+          setTimeout(() => this.playBell(freq * 1.5, 0.055, 1.6), 95);
+        }
+
+        playScatter() {
+          if (!this.enabled) return;
+          [880, 783.99, 659.25, 587.33, 523.25].forEach((f, i) => {
+            setTimeout(() => this.playBell(f, 0.075, 1.5), i * 65);
+          });
+        }
+
+        playGather() {
+          if (!this.enabled) return;
+          [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.playBell(f, 0.085, 1.7), i * 75);
+          });
+        }
+
+        playHeartChime() {
+          if (!this.enabled) return;
+          [587.33, 783.99, 987.77, 1174.66].forEach((f, i) => {
+            setTimeout(() => this.playBell(f, 0.09, 1.9), i * 85);
+          });
+        }
+
+        playCardChime() {
+          if (!this.enabled) return;
+          [659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+            setTimeout(() => this.playBell(f, 0.085, 2.2), i * 90);
+          });
+        }
+
+        startAmbient() {
+          this.stopAmbient();
+          const notes = [523.25, 659.25, 783.99, 987.77, 880, 659.25, 587.33, 783.99];
+          let step = 0;
+          this.ambientTimer = setInterval(() => {
+            if (!this.enabled) return;
+            const n = notes[step % notes.length];
+            step++;
+            this.playBell(n * 0.5, 0.032, 2.8);
+          }, 1900);
+        }
+
+        stopAmbient() {
+          if (this.ambientTimer) {
+            clearInterval(this.ambientTimer);
+            this.ambientTimer = null;
+          }
+        }
+      }
+
+      const audio = new StarlightAudio();
+
+      /* =====================================================================
+       * 3. DOM ELEMENTS & APP STATE
+       * ===================================================================== */
+      const sceneCanvas = document.getElementById("scene-canvas");
+      const trailCanvas = document.getElementById("trail-canvas");
+      const trailCtx = trailCanvas.getContext("2d");
+
+      const btnMode = document.getElementById("btn-mode");
+      const btnModeLabel = document.getElementById("btn-mode-label");
+      const btnSound = document.getElementById("btn-sound");
+      const btnSoundIcon = document.getElementById("btn-sound-icon");
+      const btnGuide = document.getElementById("btn-guide");
+      const btnGuideClose = document.getElementById("btn-guide-close");
+      const guidePanel = document.getElementById("guide-panel");
+
+      const orbWhisperLayer = document.getElementById("orb-whisper-layer");
+      const introCaption = document.getElementById("intro-caption");
+      const cardBackdrop = document.getElementById("card-backdrop");
+      const cardHeadingEl = document.getElementById("card-heading");
+      const cardBodyEl = document.getElementById("card-body");
+      const cardSignEl = document.getElementById("card-sign");
+      const btnCardNext = document.getElementById("btn-card-next");
+      const btnCardClose = document.getElementById("btn-card-close");
+
+      const stateHint = document.getElementById("state-hint");
+      const stateHintText = document.getElementById("state-hint-text");
+      const progressLabel = document.getElementById("progress-label");
+      const progressFill = document.getElementById("progress-fill");
+
+      const cameraDock = document.getElementById("camera-dock");
+      const webcamVideo = document.getElementById("webcam-video");
+      const handOverlay = document.getElementById("hand-overlay");
+      const handCtx = handOverlay.getContext("2d");
+      const camLiveDot = document.getElementById("cam-live-dot");
+      const cameraFallback = document.getElementById("camera-fallback");
+      const cameraFallbackMsg = document.getElementById("camera-fallback-msg");
+      const btnCamToggle = document.getElementById("btn-cam-toggle");
+      const btnCamRetry = document.getElementById("btn-cam-retry");
+      const btnCamMin = document.getElementById("btn-cam-min");
+      const gestureBadge = document.getElementById("gesture-badge");
+
+      const appState = {
+        mode: "intro", // "intro" -> "tree" <-> "scattered"
+        introStart: performance.now(),
+        introConvergeDelay: 700,
+        introDuration: 3400,
+        introComplete: false,
+
+        // Pointer / Dual-Hand / Multi-Touch interaction (1 hand, 2 hands, touch, or mouse)
+        handPointers: [], // Array of { id, x, y, prevX, prevY, vx, vy, isOpen, type, tint }
+        touchPointers: [], // Active multi-touch fingers on mobile
+        mousePointer: {
+          active: false,
+          x: 0.5,
+          y: 0.5,
+          prevX: 0.5,
+          prevY: 0.5,
+          vx: 0,
+          vy: 0,
+          tint: "gold"
+        },
+        detectedHandCount: 0,
+
+        // Nebula / Tree rotation, drift & gentle two-hand breath scale
+        treeRotationY: 0,
+        nebulaRotY: 0,
+        nebulaRotX: 0,
+        nebulaVelY: 0,
+        nebulaVelX: 0,
+        nebulaScale: 1.0,
+        targetNebulaScale: 1.0,
+        treeSpinVel: 0,
+
+        // Discovered quotes & active orb-anchored floating whispers + Christmas card
+        discoveredSet: new Set(),
+        activeWhispers: [], // Array of { orbIndex, el, x, y, below, bornAt, expiresAt, closing }
+        lastGlobalQuoteAt: 0,
+        cardOpen: false,
+        cardIndex: 0
+      };
+
+      /* =====================================================================
+       * 4. THREE.JS SCENE SETUP
+       * ===================================================================== */
+      if (typeof THREE === "undefined") {
+        stateHintText.textContent = "未能加载 3D 粒子引擎，请检查网络连接后刷新页面";
+        return;
+      }
+
+      const isMobileDevice =
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        window.innerWidth < 768;
+      const MAX_DPR = isMobileDevice ? 1.75 : 2;
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas: sceneCanvas,
+        antialias: !isMobileDevice,
+        alpha: true,
+        powerPreference: "high-performance"
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        48,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        100
+      );
+      camera.position.set(0, 0.35, 12.2);
+
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      /* =====================================================================
+       * 5. MAIN CHRISTMAS TREE PARTICLE SYSTEM (Custom GLSL Shader)
+       * ===================================================================== */
+      const TREE_PARTICLE_COUNT = isMobileDevice ? 3800 : 6400;
+      const RIBBON_COUNT = Math.floor(TREE_PARTICLE_COUNT * 0.165);
+      const TRUNK_END = RIBBON_COUNT + Math.floor(TREE_PARTICLE_COUNT * 0.04);
+      const treePositions = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const scatterPositions = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const heartPositions = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const textPositions = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const currentPositions = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const velocities = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const colors = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const heartColors = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const textColors = new Float32Array(TREE_PARTICLE_COUNT * 3);
+      const sizes = new Float32Array(TREE_PARTICLE_COUNT);
+      const phases = new Float32Array(TREE_PARTICLE_COUNT);
+
+      const palette = {
+        emeraldDeep: new THREE.Color("#0f7a58"),
+        emeraldBright: new THREE.Color("#2dd4a8"),
+        pineFrost: new THREE.Color("#52c7a4"),
+        goldWarm: new THREE.Color("#f5c76b"),
+        goldBright: new THREE.Color("#ffe9b0"),
+        amberLight: new THREE.Color("#ff9f55"),
+        roseBlush: new THREE.Color("#f69ec0"),
+        iceBlue: new THREE.Color("#7dd3fc"),
+        snowWhite: new THREE.Color("#dbeafe"),
+        trunkGold: new THREE.Color("#b8753e")
+      };
+
+      const tmpColor = new THREE.Color();
+
+      for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        let tx = 0, ty = 0, tz = 0;
+        let pSize = 1.0;
+
+        if (i < RIBBON_COUNT) {
+          // Luminous dual champagne-gold stardust ribbon spiraling up the Christmas tree
+          const t = Math.pow(i / RIBBON_COUNT, 0.78);
+          const strand = i % 2 === 0 ? 0 : Math.PI;
+          const height = -3.45 + t * 7.55;
+          const baseRadius = (1 - Math.pow(t, 0.92)) * 3.18 + 0.16;
+          const angle = t * Math.PI * 10.5 + strand;
+          const jitter = (Math.random() - 0.5) * 0.12;
+          tx = Math.cos(angle) * (baseRadius + jitter);
+          tz = Math.sin(angle) * (baseRadius + jitter);
+          ty = height + (Math.random() - 0.5) * 0.1;
+
+          tmpColor.copy(i % 6 === 0 ? palette.roseBlush : palette.goldWarm)
+            .lerp(palette.goldBright, Math.random() * 0.5);
+          pSize = 1.2 + Math.random() * 1.15;
+        } else if (i < TRUNK_END) {
+          // Subtle warm bronze-gold stardust trunk at bottom
+          const t = Math.random();
+          const angle = Math.random() * Math.PI * 2;
+          const r = (0.35 + 0.65 * Math.sqrt(Math.random())) * 0.42;
+          tx = Math.cos(angle) * r;
+          tz = Math.sin(angle) * r;
+          ty = -4.2 + t * 1.0;
+          tmpColor.copy(palette.trunkGold).lerp(palette.goldWarm, Math.random() * 0.35);
+          pSize = 0.85 + Math.random() * 0.75;
+        } else {
+          // Layered evergreen pine tiers: area-weighted height so narrow peak never blows out
+          const u = Math.pow(Math.random(), 0.55);
+          const hNorm = 1 - u; // 0 bottom .. 1 top
+          const tierCount = 7.0;
+          const tierProgress = (hNorm * tierCount) % 1.0;
+          const tierFlare = 0.72 + 0.38 * Math.pow(1 - tierProgress, 1.4);
+          const coneRadius = (1 - Math.pow(hNorm, 0.95)) * 3.2 * tierFlare + 0.08;
+
+          const angle = Math.random() * Math.PI * 2;
+          const branchFlute = 0.86 + 0.18 * Math.sin(angle * 7.0 + Math.floor(hNorm * tierCount) * 1.1);
+          // Hollow-biased outer pine shell for crisp, jewel-like depth instead of white core washout
+          const radialDist = (0.46 + 0.54 * Math.pow(Math.random(), 0.62)) * coneRadius * branchFlute;
+          const boughDroop = -0.24 * (radialDist / (coneRadius + 0.25)) * (1 - hNorm * 0.45);
+
+          tx = Math.cos(angle) * radialDist;
+          tz = Math.sin(angle) * radialDist;
+          ty = -3.45 + hNorm * 7.65 + boughDroop + (Math.random() - 0.5) * 0.12;
+
+          const rPick = Math.random();
+          if (rPick < 0.5) {
+            tmpColor.copy(palette.emeraldDeep).lerp(palette.emeraldBright, Math.random());
+            pSize = 0.72 + Math.random() * 0.95;
+          } else if (rPick < 0.68) {
+            tmpColor.copy(palette.pineFrost).lerp(palette.iceBlue, Math.random() * 0.7);
+            pSize = 0.78 + Math.random() * 0.9;
+          } else if (rPick < 0.86) {
+            tmpColor.copy(palette.goldWarm).lerp(palette.amberLight, Math.random() * 0.55);
+            pSize = 1.05 + Math.random() * 1.25;
+          } else if (rPick < 0.94) {
+            tmpColor.copy(palette.snowWhite).lerp(palette.iceBlue, Math.random() * 0.5);
+            pSize = 0.85 + Math.random() * 0.95;
+          } else {
+            tmpColor.copy(palette.roseBlush).lerp(palette.goldBright, Math.random() * 0.35);
+            pSize = 1.1 + Math.random() * 1.2;
+          }
+        }
+
+        treePositions[i3] = tx;
+        treePositions[i3 + 1] = ty;
+        treePositions[i3 + 2] = tz;
+
+        // Scattered dreamy galaxy positions filling the viewport
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const radius = 2.6 + Math.pow(Math.random(), 0.68) * 7.8;
+        const sx = Math.sin(phi) * Math.cos(theta) * radius * 1.38;
+        const sy = Math.cos(phi) * radius * 0.78;
+        const sz = Math.sin(phi) * Math.sin(theta) * radius * 0.68;
+
+        scatterPositions[i3] = sx;
+        scatterPositions[i3 + 1] = sy;
+        scatterPositions[i3 + 2] = sz;
+
+        // Start in scattered stardust formation for the opening convergence!
+        currentPositions[i3] = sx * 1.18;
+        currentPositions[i3 + 1] = sy * 1.18;
+        currentPositions[i3 + 2] = sz * 1.18;
+
+        colors[i3] = tmpColor.r;
+        colors[i3 + 1] = tmpColor.g;
+        colors[i3 + 2] = tmpColor.b;
+
+        // 3D Luminous Volumetric Heart formation (单指 ☝️)
+        const ht = Math.random() * Math.PI * 2;
+        const hx0 = 16 * Math.pow(Math.sin(ht), 3);
+        const hy0 =
+          13 * Math.cos(ht) -
+          5 * Math.cos(2 * ht) -
+          2 * Math.cos(3 * ht) -
+          Math.cos(4 * ht);
+        const isOutline = Math.random() < 0.56;
+        const hRad = isOutline
+          ? 0.88 + Math.random() * 0.14
+          : Math.pow(Math.random(), 0.52) * 0.9;
+        const hScale = 0.215;
+        const hDepth = (Math.random() - 0.5) * 1.9 * Math.sqrt(Math.max(0.05, 1 - hRad * hRad * 0.82));
+        heartPositions[i3] = hx0 * hScale * hRad;
+        heartPositions[i3 + 1] = hy0 * hScale * hRad + 0.55;
+        heartPositions[i3 + 2] = hDepth;
+
+        // Romantic rose-pink, pearl-blush & champagne-gold palette for Heart
+        const hrPick = Math.random();
+        if (hrPick < 0.45) {
+          tmpColor.set("#ff5c8a").lerp(new THREE.Color("#ff9ec4"), Math.random());
+        } else if (hrPick < 0.78) {
+          tmpColor.set("#ff8db8").lerp(new THREE.Color("#ffdce9"), Math.random());
+        } else {
+          tmpColor.set("#ffd98a").lerp(new THREE.Color("#fff3d1"), Math.random());
+        }
+        heartColors[i3] = tmpColor.r;
+        heartColors[i3 + 1] = tmpColor.g;
+        heartColors[i3 + 2] = tmpColor.b;
+
+        // Champagne-gold, starlight-ivory & festive blush palette for MERRY CHRISTMAS
+        const trPick = Math.random();
+        if (trPick < 0.58) {
+          tmpColor.set("#f7c96a").lerp(new THREE.Color("#fff3cb"), Math.random());
+        } else if (trPick < 0.84) {
+          tmpColor.set("#ffb86c").lerp(new THREE.Color("#ffe59e"), Math.random());
+        } else {
+          tmpColor.set("#fbc8dc").lerp(new THREE.Color("#fff8e8"), Math.random());
+        }
+        textColors[i3] = tmpColor.r;
+        textColors[i3 + 1] = tmpColor.g;
+        textColors[i3 + 2] = tmpColor.b;
+
+        sizes[i] = pSize;
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+
+      // Sample crisp 3D particle coordinates for "MERRY CHRISTMAS" (双指 ✌️)
+      (function buildMerryChristmasTextPositions() {
+        const cw = 1024;
+        const ch = 380;
+        const off = document.createElement("canvas");
+        off.width = cw;
+        off.height = ch;
+        const ctx = off.getContext("2d");
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        function drawTrackedText(str, y, fontStr, tracking) {
+          ctx.font = fontStr;
+          const chars = str.split("");
+          const widths = chars.map((c) => ctx.measureText(c).width);
+          const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
+          let curX = (cw - totalW) * 0.5;
+          for (let k = 0; k < chars.length; k++) {
+            ctx.fillText(chars[k], curX + widths[k] * 0.5, y);
+            curX += widths[k] + tracking;
+          }
+        }
+
+        drawTrackedText("MERRY", 124, "700 108px Georgia, 'Times New Roman', serif", 14);
+        drawTrackedText("CHRISTMAS", 258, "700 88px Georgia, 'Times New Roman', serif", 8);
+
+        const img = ctx.getImageData(0, 0, cw, ch).data;
+        const pts = [];
+        for (let y = 0; y < ch; y += 3) {
+          for (let x = 0; x < cw; x += 3) {
+            if (img[(y * cw + x) * 4 + 3] > 110) {
+              pts.push([x, y]);
+            }
+          }
+        }
+
+        // Fisher-Yates shuffle for even particle distribution across all letters
+        for (let i = pts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pts[i];
+          pts[i] = pts[j];
+          pts[j] = tmp;
+        }
+
+        const worldW = 10.6;
+        const worldH = (worldW * ch) / cw;
+        for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
+          const i3 = i * 3;
+          const p = pts.length > 0 ? pts[i % pts.length] : [cw * 0.5, ch * 0.5];
+          const nx = (p[0] / cw - 0.5) * worldW + (Math.random() - 0.5) * 0.045;
+          const ny = (0.5 - p[1] / ch) * worldH + 0.3 + (Math.random() - 0.5) * 0.045;
+          const nz = (Math.random() - 0.5) * 0.34;
+          textPositions[i3] = nx;
+          textPositions[i3 + 1] = ny;
+          textPositions[i3 + 2] = nz;
+        }
+      })();
+
+      const treeGeo = new THREE.BufferGeometry();
+      treeGeo.setAttribute("position", new THREE.BufferAttribute(currentPositions, 3));
+      treeGeo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+      treeGeo.setAttribute("aHeartColor", new THREE.BufferAttribute(heartColors, 3));
+      treeGeo.setAttribute("aTextColor", new THREE.BufferAttribute(textColors, 3));
+      treeGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+      treeGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+
+      const treeMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, MAX_DPR) },
+          uScatterMix: { value: 1.0 }
+        },
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aPhase;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          varying float vOpacityScale;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          uniform float uScatterMix;
+
+          void main() {
+            vColor = aColor;
+            float twinkle = 0.65 + 0.35 * sin(uTime * 2.4 + aPhase * 6.2831);
+            vTwinkle = twinkle;
+            vOpacityScale = mix(0.48, 0.88, uScatterMix);
+
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+
+            float scatterBoost = mix(1.0, 1.32, uScatterMix);
+            float pointSize = aSize * scatterBoost * (0.86 + 0.24 * twinkle) * uPixelRatio * (84.0 / max(-mvPosition.z, 1.5));
+            gl_PointSize = clamp(pointSize, 1.4, 34.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vTwinkle;
+          varying float vOpacityScale;
+
+          void main() {
+            vec2 uv = gl_PointCoord - vec2(0.5);
+            float d = length(uv);
+            if (d > 0.5) discard;
+
+            // Crisp jewel-like pinpoint core + soft luminous bokeh halo without whiteout
+            float core = smoothstep(0.16, 0.0, d);
+            float halo = pow(1.0 - d * 2.0, 2.65);
+            float alpha = (halo * 0.62 + core * 0.86) * vTwinkle * vOpacityScale;
+            vec3 finalColor = mix(vColor, vec3(1.0, 0.97, 0.88), core * 0.45);
+
+            gl_FragColor = vec4(finalColor, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const mainTreeMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, MAX_DPR) },
+          uScatterMix: { value: 1.0 },
+          uHeartMix: { value: 0.0 },
+          uTextMix: { value: 0.0 }
+        },
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute vec3 aHeartColor;
+          attribute vec3 aTextColor;
+          attribute float aSize;
+          attribute float aPhase;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          varying float vOpacityScale;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          uniform float uScatterMix;
+          uniform float uHeartMix;
+          uniform float uTextMix;
+
+          void main() {
+            vec3 col = mix(aColor, aHeartColor, uHeartMix);
+            col = mix(col, aTextColor, uTextMix);
+            vColor = col;
+
+            float twinkle = 0.65 + 0.35 * sin(uTime * 2.4 + aPhase * 6.2831);
+            vTwinkle = twinkle;
+            float baseOpacity = mix(0.48, 0.88, uScatterMix);
+            baseOpacity = mix(baseOpacity, 0.64, uHeartMix);
+            baseOpacity = mix(baseOpacity, 0.72, uTextMix);
+            vOpacityScale = baseOpacity;
+
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+
+            float sizeBoost = mix(1.0, 1.32, uScatterMix);
+            sizeBoost = mix(sizeBoost, 1.02, uHeartMix);
+            sizeBoost = mix(sizeBoost, 0.88, uTextMix);
+            float pointSize = aSize * sizeBoost * (0.86 + 0.24 * twinkle) * uPixelRatio * (84.0 / max(-mvPosition.z, 1.5));
+            gl_PointSize = clamp(pointSize, 1.4, 34.0);
+          }
+        `,
+        fragmentShader: treeMat.fragmentShader,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const treePoints = new THREE.Points(treeGeo, mainTreeMat);
+      worldGroup.add(treePoints);
+
+      /* =====================================================================
+       * 6. TREE-TOP CRYSTALLINE STAR CLUSTER
+       * ===================================================================== */
+      const STAR_COUNT = 260;
+      const starTreePos = new Float32Array(STAR_COUNT * 3);
+      const starScatterPos = new Float32Array(STAR_COUNT * 3);
+      const starCurPos = new Float32Array(STAR_COUNT * 3);
+      const starColors = new Float32Array(STAR_COUNT * 3);
+      const starSizes = new Float32Array(STAR_COUNT);
+      const starPhases = new Float32Array(STAR_COUNT);
+
+      for (let i = 0; i < STAR_COUNT; i++) {
+        const i3 = i * 3;
+        // 5-pointed radiant star geometry at peak y = 4.45
+        const arm = i % 5;
+        const armAngle = (arm / 5) * Math.PI * 2 + Math.PI / 2;
+        const dist = Math.pow(Math.random(), 1.35) * 0.72;
+        const spread = (1 - dist / 0.78) * 0.14;
+        const perp = armAngle + Math.PI / 2;
+        const offset = (Math.random() - 0.5) * spread;
+
+        const tx = Math.cos(armAngle) * dist + Math.cos(perp) * offset;
+        const ty = 4.45 + Math.sin(armAngle) * dist + Math.sin(perp) * offset;
+        const tz = (Math.random() - 0.5) * 0.18 * (1 - dist / 0.9);
+
+        starTreePos[i3] = tx;
+        starTreePos[i3 + 1] = ty;
+        starTreePos[i3 + 2] = tz;
+
+        const sa = Math.random() * Math.PI * 2;
+        const sr = 2.0 + Math.random() * 5.5;
+        starScatterPos[i3] = Math.cos(sa) * sr;
+        starScatterPos[i3 + 1] = 2.2 + (Math.random() - 0.5) * 3.4;
+        starScatterPos[i3 + 2] = Math.sin(sa) * sr * 0.5;
+
+        starCurPos[i3] = starScatterPos[i3];
+        starCurPos[i3 + 1] = starScatterPos[i3 + 1];
+        starCurPos[i3 + 2] = starScatterPos[i3 + 2];
+
+        tmpColor.copy(palette.goldWarm).lerp(palette.goldBright, 1 - dist / 0.75);
+        starColors[i3] = tmpColor.r;
+        starColors[i3 + 1] = tmpColor.g;
+        starColors[i3 + 2] = tmpColor.b;
+
+        starSizes[i] = 1.05 + (1 - dist / 0.75) * 1.45;
+        starPhases[i] = Math.random() * Math.PI * 2;
+      }
+
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starCurPos, 3));
+      starGeo.setAttribute("aColor", new THREE.BufferAttribute(starColors, 3));
+      starGeo.setAttribute("aSize", new THREE.BufferAttribute(starSizes, 1));
+      starGeo.setAttribute("aPhase", new THREE.BufferAttribute(starPhases, 1));
+      const starPoints = new THREE.Points(starGeo, treeMat);
+      worldGroup.add(starPoints);
+
+      /* =====================================================================
+       * 7. 18 LARGE GLOWING "WARM QUOTE" MEMORY ORBS (大个发光粒子)
+       * ===================================================================== */
+      const ORB_COUNT = WARM_QUOTES.length;
+      const orbData = [];
+      const orbCurPos = new Float32Array(ORB_COUNT * 3);
+      const orbColors = new Float32Array(ORB_COUNT * 3);
+      const orbSizes = new Float32Array(ORB_COUNT);
+      const orbGlows = new Float32Array(ORB_COUNT);
+      const orbPhases = new Float32Array(ORB_COUNT);
+
+      const orbPalette = [
+        new THREE.Color("#ffe59e"),
+        new THREE.Color("#ffd0df"),
+        new THREE.Color("#c4ecff"),
+        new THREE.Color("#ffcf87"),
+        new THREE.Color("#fff1c9")
+      ];
+
+      // Distribute scattered orb positions on a well-balanced golden-angle grid across screen
+      for (let i = 0; i < ORB_COUNT; i++) {
+        const i3 = i * 3;
+
+        // Tree position: nestled gracefully around the outer silhouette like luminous crystal baubles
+        const t = (i + 0.6) / (ORB_COUNT + 0.8);
+        const ty = -2.95 + t * 6.55;
+        const angle = i * 2.39996; // golden angle
+        const r = (1 - t * 0.9) * 2.85 + 0.35;
+        const tx = Math.cos(angle) * r;
+        const tz = Math.sin(angle) * r;
+
+        // Scattered position: pre-store both landscape (6x3) and portrait (3x6) grids
+        const colsL = 6, rowsL = 3;
+        const colL = i % colsL;
+        const rowL = Math.floor(i / colsL);
+        const sxL = ((colL / (colsL - 1)) - 0.5) * 11.4 + (Math.random() - 0.5) * 1.15;
+        const syL = ((rowL / (rowsL - 1)) - 0.5) * 5.2 + (Math.random() - 0.5) * 0.85;
+
+        const colsP = 3, rowsP = 6;
+        const colP = i % colsP;
+        const rowP = Math.floor(i / colsP);
+        const sxP = ((colP / (colsP - 1)) - 0.5) * 5.8 + (Math.random() - 0.5) * 0.75;
+        const syP = ((rowP / (rowsP - 1)) - 0.5) * 8.6 + (Math.random() - 0.5) * 0.65;
+
+        const sz = (Math.random() - 0.5) * 2.4 + 0.8;
+        const isPortraitNow = window.innerWidth < window.innerHeight;
+        const sx = isPortraitNow ? sxP : sxL;
+        const sy = isPortraitNow ? syP : syL;
+
+        const baseColor = orbPalette[i % orbPalette.length];
+
+        // Heart halo position (18 orbs framing the outer heart curve like diamond sparkles)
+        const hAngle = (i / ORB_COUNT) * Math.PI * 2;
+        const hOrbX = 16 * Math.pow(Math.sin(hAngle), 3) * 0.235;
+        const hOrbY =
+          (13 * Math.cos(hAngle) -
+            5 * Math.cos(2 * hAngle) -
+            2 * Math.cos(3 * hAngle) -
+            Math.cos(4 * hAngle)) *
+            0.235 +
+          0.55;
+        const hOrbZ = Math.sin(hAngle * 2) * 0.4;
+
+        // Text frame position (18 orbs gently framing MERRY CHRISTMAS above & below)
+        const topRow = i < 9;
+        const rowPos = ((i % 9) / 8 - 0.5) * 9.8;
+        const tOrbX = rowPos;
+        const tOrbY = (topRow ? 2.65 : -2.05) + Math.sin(i * 1.3) * 0.35;
+        const tOrbZ = (Math.random() - 0.5) * 0.6;
+
+        orbData.push({
+          index: i,
+          treePos: new THREE.Vector3(tx, ty, tz),
+          heartPos: new THREE.Vector3(hOrbX, hOrbY, hOrbZ),
+          textPos: new THREE.Vector3(tOrbX, tOrbY, tOrbZ),
+          scatterPosLandscape: new THREE.Vector3(sxL, syL, sz),
+          scatterPosPortrait: new THREE.Vector3(sxP, syP, sz),
+          scatterPos: new THREE.Vector3(sx, sy, sz),
+          pos: new THREE.Vector3(sx * 1.15, sy * 1.15, sz),
+          vel: new THREE.Vector3(),
+          baseSize: 6.2 + (i % 3) * 1.15,
+          bloom: 0,
+          discovered: false,
+          lastTriggeredAt: -99999,
+          bobSeed: Math.random() * Math.PI * 2,
+          color: baseColor.clone()
+        });
+
+        orbCurPos[i3] = orbData[i].pos.x;
+        orbCurPos[i3 + 1] = orbData[i].pos.y;
+        orbCurPos[i3 + 2] = orbData[i].pos.z;
+
+        orbColors[i3] = baseColor.r;
+        orbColors[i3 + 1] = baseColor.g;
+        orbColors[i3 + 2] = baseColor.b;
+
+        orbSizes[i] = orbData[i].baseSize;
+        orbGlows[i] = 0.0;
+        orbPhases[i] = Math.random() * Math.PI * 2;
+      }
+
+      const orbGeo = new THREE.BufferGeometry();
+      orbGeo.setAttribute("position", new THREE.BufferAttribute(orbCurPos, 3));
+      orbGeo.setAttribute("aColor", new THREE.BufferAttribute(orbColors, 3));
+      orbGeo.setAttribute("aSize", new THREE.BufferAttribute(orbSizes, 1));
+      orbGeo.setAttribute("aGlow", new THREE.BufferAttribute(orbGlows, 1));
+      orbGeo.setAttribute("aPhase", new THREE.BufferAttribute(orbPhases, 1));
+
+      const orbMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+          uScatterMix: { value: 1.0 }
+        },
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aGlow;
+          attribute float aPhase;
+          varying vec3 vColor;
+          varying float vGlow;
+          varying float vPulse;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          uniform float uScatterMix;
+
+          void main() {
+            vColor = aColor;
+            vGlow = aGlow;
+            float pulse = 0.85 + 0.15 * sin(uTime * 2.2 + aPhase * 6.2831);
+            vPulse = pulse;
+
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+
+            float modeScale = mix(0.76, 1.28, uScatterMix);
+            float bloomScale = 1.0 + aGlow * 0.72;
+            float pointSize = aSize * modeScale * bloomScale * pulse * uPixelRatio * (105.0 / max(-mvPosition.z, 2.0));
+            gl_PointSize = clamp(pointSize, 14.0, 125.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vGlow;
+          varying float vPulse;
+
+          void main() {
+            vec2 uv = gl_PointCoord - vec2(0.5);
+            float d = length(uv);
+            if (d > 0.5) discard;
+
+            // Ethereal luminous starlight sphere + 4-point diffraction star cross + aura ring
+            float core = smoothstep(0.16, 0.0, d);
+            float innerGlow = pow(max(0.0, 1.0 - d * 2.0), 2.4);
+            float outerAura = exp(-d * 5.2) * 0.65;
+
+            // Delicate 4-point star flare
+            float flareH = exp(-abs(uv.y) * 26.0) * exp(-abs(uv.x) * 5.5);
+            float flareV = exp(-abs(uv.x) * 26.0) * exp(-abs(uv.y) * 5.5);
+            float starFlare = (flareH + flareV) * (0.42 + vGlow * 0.55);
+
+            // Subtle crystalline halo ring
+            float ring = smoothstep(0.045, 0.0, abs(d - (0.28 + vGlow * 0.06))) * (0.26 + vGlow * 0.52);
+
+            float intensity = (core * 1.1 + innerGlow * 0.85 + outerAura + starFlare + ring) * vPulse;
+            vec3 col = mix(vColor, vec3(1.0, 0.99, 0.95), clamp(core * 0.88 + vGlow * 0.35, 0.0, 1.0));
+            float alpha = clamp(intensity, 0.0, 1.0);
+
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const orbPoints = new THREE.Points(orbGeo, orbMat);
+      worldGroup.add(orbPoints);
+
+      /* =====================================================================
+       * 8. SPARKLE BURST POOL (Triggers when touching a large warm orb)
+       * ===================================================================== */
+      const BURST_POOL = 240;
+      const burstPos = new Float32Array(BURST_POOL * 3);
+      const burstVel = new Float32Array(BURST_POOL * 3);
+      const burstLife = new Float32Array(BURST_POOL);
+      const burstColors = new Float32Array(BURST_POOL * 3);
+      const burstSizes = new Float32Array(BURST_POOL);
+      let burstCursor = 0;
+
+      for (let i = 0; i < BURST_POOL; i++) {
+        burstLife[i] = 0;
+        burstSizes[i] = 0;
+      }
+
+      const burstGeo = new THREE.BufferGeometry();
+      burstGeo.setAttribute("position", new THREE.BufferAttribute(burstPos, 3));
+      burstGeo.setAttribute("aColor", new THREE.BufferAttribute(burstColors, 3));
+      burstGeo.setAttribute("aSize", new THREE.BufferAttribute(burstSizes, 1));
+      burstGeo.setAttribute("aPhase", new THREE.BufferAttribute(new Float32Array(BURST_POOL), 1));
+      const burstPoints = new THREE.Points(burstGeo, treeMat);
+      worldGroup.add(burstPoints);
+
+      function spawnOrbBurst(worldVec, color) {
+        const count = 28;
+        for (let k = 0; k < count; k++) {
+          const idx = burstCursor % BURST_POOL;
+          burstCursor++;
+          const i3 = idx * 3;
+          burstPos[i3] = worldVec.x;
+          burstPos[i3 + 1] = worldVec.y;
+          burstPos[i3 + 2] = worldVec.z;
+
+          const a = Math.random() * Math.PI * 2;
+          const el = (Math.random() - 0.5) * Math.PI;
+          const speed = 1.4 + Math.random() * 2.8;
+          burstVel[i3] = Math.cos(a) * Math.cos(el) * speed;
+          burstVel[i3 + 1] = Math.sin(el) * speed + 0.35;
+          burstVel[i3 + 2] = Math.sin(a) * Math.cos(el) * speed;
+
+          burstColors[i3] = Math.min(1, color.r + 0.15);
+          burstColors[i3 + 1] = Math.min(1, color.g + 0.12);
+          burstColors[i3 + 2] = Math.min(1, color.b + 0.12);
+
+          burstLife[idx] = 1.0;
+          burstSizes[idx] = 1.8 + Math.random() * 2.0;
+        }
+      }
+
+      /* =====================================================================
+       * 9. BASE FROSTED RING & DRIFTING WINTER SNOWFLAKES
+       * ===================================================================== */
+      const RING_COUNT = 420;
+      const ringPos = new Float32Array(RING_COUNT * 3);
+      const ringCol = new Float32Array(RING_COUNT * 3);
+      const ringSize = new Float32Array(RING_COUNT);
+      const ringPhase = new Float32Array(RING_COUNT);
+
+      for (let i = 0; i < RING_COUNT; i++) {
+        const i3 = i * 3;
+        const a = Math.random() * Math.PI * 2;
+        const r = 1.4 + Math.pow(Math.random(), 0.75) * 3.1;
+        ringPos[i3] = Math.cos(a) * r;
+        ringPos[i3 + 1] = -4.05 + (Math.random() - 0.5) * 0.15;
+        ringPos[i3 + 2] = Math.sin(a) * r;
+
+        tmpColor.copy(palette.iceBlue).lerp(palette.goldWarm, Math.random() * 0.45);
+        ringCol[i3] = tmpColor.r;
+        ringCol[i3 + 1] = tmpColor.g;
+        ringCol[i3 + 2] = tmpColor.b;
+        ringSize[i] = 0.75 + Math.random() * 1.1;
+        ringPhase[i] = Math.random() * Math.PI * 2;
+      }
+
+      const ringGeo = new THREE.BufferGeometry();
+      ringGeo.setAttribute("position", new THREE.BufferAttribute(ringPos, 3));
+      ringGeo.setAttribute("aColor", new THREE.BufferAttribute(ringCol, 3));
+      ringGeo.setAttribute("aSize", new THREE.BufferAttribute(ringSize, 1));
+      ringGeo.setAttribute("aPhase", new THREE.BufferAttribute(ringPhase, 1));
+
+      const ringMat = treeMat.clone();
+      ringMat.uniforms = {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uScatterMix: { value: 0 }
+      };
+      const baseRing = new THREE.Points(ringGeo, ringMat);
+      worldGroup.add(baseRing);
+
+      // Background falling snowflakes
+      const SNOW_COUNT = 420;
+      const snowPos = new Float32Array(SNOW_COUNT * 3);
+      const snowCol = new Float32Array(SNOW_COUNT * 3);
+      const snowSizes = new Float32Array(SNOW_COUNT);
+      const snowPhases = new Float32Array(SNOW_COUNT);
+      const snowSpeeds = new Float32Array(SNOW_COUNT);
+
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        const i3 = i * 3;
+        snowPos[i3] = (Math.random() - 0.5) * 26;
+        snowPos[i3 + 1] = (Math.random() - 0.5) * 16;
+        snowPos[i3 + 2] = -2 - Math.random() * 12;
+
+        snowCol[i3] = 0.85;
+        snowCol[i3 + 1] = 0.93;
+        snowCol[i3 + 2] = 1.0;
+        snowSizes[i] = 0.65 + Math.random() * 1.35;
+        snowPhases[i] = Math.random() * Math.PI * 2;
+        snowSpeeds[i] = 0.35 + Math.random() * 0.65;
+      }
+
+      const snowGeo = new THREE.BufferGeometry();
+      snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+      snowGeo.setAttribute("aColor", new THREE.BufferAttribute(snowCol, 3));
+      snowGeo.setAttribute("aSize", new THREE.BufferAttribute(snowSizes, 1));
+      snowGeo.setAttribute("aPhase", new THREE.BufferAttribute(snowPhases, 1));
+      const snowPoints = new THREE.Points(snowGeo, treeMat);
+      scene.add(snowPoints);
+
+      /* =====================================================================
+       * 10. 2D LUMINOUS HAND / CURSOR STARLIGHT TRAIL
+       * ===================================================================== */
+      const trailPoints = [];
+
+      function resizeCanvases() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const aspect = w / Math.max(h, 1);
+        const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(dpr);
+        treeMat.uniforms.uPixelRatio.value = dpr;
+        mainTreeMat.uniforms.uPixelRatio.value = dpr;
+        orbMat.uniforms.uPixelRatio.value = dpr;
+        ringMat.uniforms.uPixelRatio.value = dpr;
+
+        camera.aspect = aspect;
+        // Portrait phone framing: pull camera gently back so full tree & starfield fit comfortably
+        if (aspect < 1.0) {
+          camera.position.set(0, 0.25, 12.2 + (1.0 - aspect) * 9.8);
+        } else {
+          camera.position.set(0, 0.35, 12.2);
+        }
+        camera.updateProjectionMatrix();
+
+        // Adapt large memory orb spread cleanly between portrait (3x6) and landscape (6x3)
+        for (let i = 0; i < orbData.length; i++) {
+          const orb = orbData[i];
+          orb.scatterPos.copy(aspect < 1.0 ? orb.scatterPosPortrait : orb.scatterPosLandscape);
+        }
+
+        trailCanvas.width = w;
+        trailCanvas.height = h;
+      }
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+
+      function pushTrailPoint(nx, ny, speed, tint = "gold") {
+        trailPoints.push({
+          x: nx * trailCanvas.width,
+          y: ny * trailCanvas.height,
+          life: 1.0,
+          radius: 4 + Math.min(speed * 180, 12),
+          tint
+        });
+        if (trailPoints.length > 68) trailPoints.shift();
+      }
+
+      function getActiveSwipePointers() {
+        const activeHands = appState.handPointers.filter((h) => h.isOpen);
+        if (activeHands.length > 0) return activeHands;
+        if (appState.touchPointers.length > 0) return appState.touchPointers;
+        if (appState.detectedHandCount === 0 && appState.mousePointer.active) {
+          return [appState.mousePointer];
+        }
+        return [];
+      }
+
+      function renderTrail() {
+        trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+
+        for (let i = trailPoints.length - 1; i >= 0; i--) {
+          const p = trailPoints[i];
+          p.life -= 0.045;
+          if (p.life <= 0) {
+            trailPoints.splice(i, 1);
+            continue;
+          }
+          const grad = trailCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2.2 * p.life);
+          if (p.tint === "ice") {
+            grad.addColorStop(0, `rgba(240, 249, 255, ${0.56 * p.life})`);
+            grad.addColorStop(0.45, `rgba(186, 230, 253, ${0.28 * p.life})`);
+            grad.addColorStop(1, "rgba(248, 200, 216, 0)");
+          } else {
+            grad.addColorStop(0, `rgba(255, 248, 224, ${0.55 * p.life})`);
+            grad.addColorStop(0.45, `rgba(245, 216, 154, ${0.26 * p.life})`);
+            grad.addColorStop(1, "rgba(191, 231, 255, 0)");
+          }
+          trailCtx.fillStyle = grad;
+          trailCtx.beginPath();
+          trailCtx.arc(p.x, p.y, p.radius * 2.2 * p.life, 0, Math.PI * 2);
+          trailCtx.fill();
+        }
+
+        // Draw luminous focal halos for every active hand (1 or 2) or mouse cursor in scattered mode
+        if (appState.mode === "scattered") {
+          const activePointers = getActiveSwipePointers();
+          for (const ptr of activePointers) {
+            const px = ptr.x * trailCanvas.width;
+            const py = ptr.y * trailCanvas.height;
+            const grad = trailCtx.createRadialGradient(px, py, 0, px, py, 46);
+            if (ptr.tint === "ice") {
+              grad.addColorStop(0, "rgba(245, 252, 255, 0.86)");
+              grad.addColorStop(0.28, "rgba(186, 230, 253, 0.36)");
+              grad.addColorStop(0.7, "rgba(248, 200, 216, 0.11)");
+              grad.addColorStop(1, "rgba(191, 231, 255, 0)");
+            } else {
+              grad.addColorStop(0, "rgba(255, 251, 235, 0.85)");
+              grad.addColorStop(0.28, "rgba(245, 216, 154, 0.34)");
+              grad.addColorStop(0.7, "rgba(191, 231, 255, 0.10)");
+              grad.addColorStop(1, "rgba(191, 231, 255, 0)");
+            }
+            trailCtx.fillStyle = grad;
+            trailCtx.beginPath();
+            trailCtx.arc(px, py, 46, 0, Math.PI * 2);
+            trailCtx.fill();
+
+            // Delicate 4-point star cursor center
+            trailCtx.strokeStyle =
+              ptr.tint === "ice" ? "rgba(224, 245, 255, 0.78)" : "rgba(255, 247, 220, 0.74)";
+            trailCtx.lineWidth = 1.2;
+            trailCtx.beginPath();
+            trailCtx.moveTo(px - 10, py);
+            trailCtx.lineTo(px + 10, py);
+            trailCtx.moveTo(px, py - 10);
+            trailCtx.lineTo(px, py + 10);
+            trailCtx.stroke();
+          }
+        }
+      }
+
+      /* =====================================================================
+       * 11. QUOTE DISPLAY & STATE TRANSITION LOGIC
+       * ===================================================================== */
+      function renderCardContent() {
+        const c = CHRISTMAS_CARDS[appState.cardIndex % CHRISTMAS_CARDS.length];
+        cardHeadingEl.textContent = c.heading;
+        cardBodyEl.textContent = c.body;
+        cardSignEl.textContent = c.sign;
+      }
+
+      function openChristmasCard() {
+        if (appState.cardOpen) return;
+        appState.cardOpen = true;
+        renderCardContent();
+        cardBackdrop.classList.add("open");
+        audio.playCardChime();
+      }
+
+      function closeChristmasCard() {
+        if (!appState.cardOpen) return;
+        appState.cardOpen = false;
+        cardBackdrop.classList.remove("open");
+      }
+
+      renderCardContent();
+
+      btnCardNext.addEventListener("click", () => {
+        appState.cardIndex = (appState.cardIndex + 1) % CHRISTMAS_CARDS.length;
+        renderCardContent();
+        audio.playOrbChime();
+      });
+
+      btnCardClose.addEventListener("click", () => {
+        closeChristmasCard();
+      });
+
+      cardBackdrop.addEventListener("click", (e) => {
+        if (e.target === cardBackdrop) closeChristmasCard();
+      });
+
+      function updateModeUI() {
+        if (appState.mode === "scattered") {
+          btnModeLabel.textContent = "凝聚圣诞树";
+          btnMode.classList.add("active");
+          stateHint.classList.add("scattered");
+          stateHintText.textContent = "滑动大星辰点亮温暖句子 · ☝️单指爱心 · ✌️双指圣诞字 · 🤞食指中指捏合开贺卡";
+        } else if (appState.mode === "heart") {
+          btnModeLabel.textContent = "恢复圣诞树";
+          btnMode.classList.add("active");
+          stateHint.classList.remove("scattered");
+          stateHintText.textContent = "❤️ 星光爱心为你跳动 · 五指并拢回圣诞树 · ✌️双指张开变圣诞字";
+        } else if (appState.mode === "text") {
+          btnModeLabel.textContent = "恢复圣诞树";
+          btnMode.classList.add("active");
+          stateHint.classList.remove("scattered");
+          stateHintText.textContent = "✨ MERRY CHRISTMAS · 🤞食指中指捏合展开贺卡 · 五指并拢回圣诞树";
+        } else if (appState.mode === "tree") {
+          btnModeLabel.textContent = "散开星海";
+          btnMode.classList.remove("active");
+          stateHint.classList.remove("scattered");
+          stateHintText.textContent = "🖐️张开星海 · ☝️单指爱心 · ✌️双指圣诞字 · 🤞食指中指捏合开贺卡";
+        }
+      }
+
+      function setMode(nextMode, silent = false) {
+        if (appState.mode === nextMode) return;
+        appState.mode = nextMode;
+        if (!appState.introComplete) {
+          appState.introComplete = true;
+          introCaption.classList.add("fade-out");
+        }
+        closeChristmasCard();
+        updateModeUI();
+
+        if (nextMode === "scattered") {
+          if (!silent) audio.playScatter();
+          // Give particles an enchanting outward bloom impulse
+          for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
+            const i3 = i * 3;
+            const dx = scatterPositions[i3] - currentPositions[i3];
+            const dy = scatterPositions[i3 + 1] - currentPositions[i3 + 1];
+            const dz = scatterPositions[i3 + 2] - currentPositions[i3 + 2];
+            velocities[i3] += dx * 0.48 + (Math.random() - 0.5) * 0.7;
+            velocities[i3 + 1] += dy * 0.48 + (Math.random() - 0.5) * 0.7;
+            velocities[i3 + 2] += dz * 0.48 + (Math.random() - 0.5) * 0.7;
+          }
+        } else if (nextMode === "heart") {
+          if (!silent) audio.playHeartChime();
+          hideQuoteCard();
+          appState.nebulaVelX = 0;
+          appState.nebulaVelY = 0;
+          appState.targetNebulaScale = 1.0;
+        } else if (nextMode === "text") {
+          if (!silent) audio.playGather();
+          hideQuoteCard();
+          appState.nebulaVelX = 0;
+          appState.nebulaVelY = 0;
+          appState.targetNebulaScale = 1.0;
+        } else if (nextMode === "tree") {
+          if (!silent) audio.playGather();
+          hideQuoteCard();
+          // Gently reset nebula tilt & dual-hand scale back to upright
+          appState.nebulaVelX = 0;
+          appState.nebulaVelY = 0;
+          appState.targetNebulaScale = 1.0;
+        }
+      }
+
+      const whisperProjVec = new THREE.Vector3();
+
+      function computeOrbScreenAnchor(orbIndex) {
+        const orb = orbData[orbIndex];
+        whisperProjVec.copy(orb.pos);
+        worldGroup.localToWorld(whisperProjVec);
+        whisperProjVec.project(camera);
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const rawX = (whisperProjVec.x + 1) * 0.5 * w;
+        const rawY = (1 - whisperProjVec.y) * 0.5 * h;
+        const visible = whisperProjVec.z >= -1 && whisperProjVec.z <= 1;
+
+        // Flip gracefully below the orb when near top edge so it never clips
+        const below = rawY < 168;
+        const halfMaxW = Math.min(156, w * 0.44);
+        let x = Math.max(halfMaxW + 14, Math.min(w - halfMaxW - 14, rawX));
+        let y = below ? rawY + 30 : rawY - 30;
+
+        // Gently avoid overlapping the bottom-right camera preview widget (adapts to mobile/desktop)
+        const camRect = cameraDock.getBoundingClientRect();
+        const camSafeLeft = camRect.left - 14;
+        const camSafeTop = camRect.top - 14;
+        if (x + halfMaxW > camSafeLeft && y > camSafeTop) {
+          y = Math.min(y, camSafeTop - 14);
+        }
+
+        // Keep comfortably inside vertical bounds
+        y = Math.max(below ? 72 : 112, Math.min(h - (below ? 118 : 68), y));
+
+        return { x, y, rawX, rawY, below, visible };
+      }
+
+      function dismissWhisper(w) {
+        if (!w || w.closing) return;
+        w.closing = true;
+        w.el.classList.remove("visible");
+        setTimeout(() => {
+          if (w.el.parentNode) w.el.parentNode.removeChild(w.el);
+          const idx = appState.activeWhispers.indexOf(w);
+          if (idx !== -1) appState.activeWhispers.splice(idx, 1);
+        }, 540);
+      }
+
+      function showWarmQuote(orbIndex) {
+        const now = performance.now();
+        const orb = orbData[orbIndex];
+        if (!orb) return;
+
+        // Avoid rapid re-triggering on the exact same orb
+        if (now - orb.lastTriggeredAt < 2600) return;
+        if (now - appState.lastGlobalQuoteAt < 420) return;
+
+        orb.lastTriggeredAt = now;
+        orb.bloom = 1.0;
+        appState.lastGlobalQuoteAt = now;
+
+        if (!orb.discovered) {
+          orb.discovered = true;
+          appState.discoveredSet.add(orbIndex);
+          const count = appState.discoveredSet.size;
+          progressLabel.textContent = `已点亮 ${count} / ${ORB_COUNT} 份冬日温暖`;
+          progressFill.style.width = `${(count / ORB_COUNT) * 100}%`;
+        }
+
+        // Spawn golden sparkle burst in 3D space at orb's exact position
+        spawnOrbBurst(orb.pos, orb.color);
+        audio.playOrbChime();
+
+        const anchor = computeOrbScreenAnchor(orbIndex);
+
+        // If this orb already has an open whisper, just refresh its timer
+        const existingSame = appState.activeWhispers.find(
+          (w) => w.orbIndex === orbIndex && !w.closing
+        );
+        if (existingSame) {
+          existingSame.expiresAt = now + 5400;
+          return;
+        }
+
+        // Dismiss any nearby whisper so floating texts never overlap each other
+        const liveWhispers = appState.activeWhispers.filter((w) => !w.closing);
+        for (const other of liveWhispers) {
+          const dist = Math.hypot(other.x - anchor.x, other.y - anchor.y);
+          if (dist < 260) {
+            dismissWhisper(other);
+          }
+        }
+
+        // Keep at most 2 simultaneous floating whispers (great for dual-hand exploration!)
+        const remainingLive = appState.activeWhispers.filter((w) => !w.closing);
+        if (remainingLive.length >= 2) {
+          dismissWhisper(remainingLive[0]);
+        }
+
+        const q = WARM_QUOTES[orbIndex];
+        const el = document.createElement("article");
+        el.className = anchor.below ? "orb-whisper below" : "orb-whisper";
+        el.innerHTML = `
+          <div class="whisper-tag">✦ ${q.tag}</div>
+          <p class="whisper-text">「${q.text}」</p>
+          <div class="whisper-note">${q.note}</div>
+        `;
+
+        const translateY = anchor.below ? "0%" : "-100%";
+        el.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${anchor.y.toFixed(1)}px, 0) translate(-50%, ${translateY}) scale(0.92)`;
+        orbWhisperLayer.appendChild(el);
+
+        const whisperObj = {
+          orbIndex,
+          el,
+          x: anchor.x,
+          y: anchor.y,
+          below: anchor.below,
+          bornAt: now,
+          expiresAt: now + 5400,
+          closing: false
+        };
+        appState.activeWhispers.push(whisperObj);
+
+        // Trigger smooth fade-in on next frame
+        requestAnimationFrame(() => {
+          if (!whisperObj.closing) {
+            el.classList.add("visible");
+          }
+        });
+      }
+
+      function updateOrbWhispers(now, dt) {
+        const followRate = Math.min(1, dt * 8.5);
+        for (let i = appState.activeWhispers.length - 1; i >= 0; i--) {
+          const w = appState.activeWhispers[i];
+          if (!w.closing && now >= w.expiresAt) {
+            dismissWhisper(w);
+          }
+          const anchor = computeOrbScreenAnchor(w.orbIndex);
+          if (!anchor.visible && !w.closing) {
+            dismissWhisper(w);
+            continue;
+          }
+          w.x += (anchor.x - w.x) * followRate;
+          w.y += (anchor.y - w.y) * followRate;
+
+          if (w.below !== anchor.below) {
+            w.below = anchor.below;
+            w.el.classList.toggle("below", w.below);
+          }
+
+          const translateY = w.below ? "0%" : "-100%";
+          const scale = w.closing ? 0.95 : 1.0;
+          w.el.style.transform = `translate3d(${w.x.toFixed(1)}px, ${w.y.toFixed(1)}px, 0) translate(-50%, ${translateY}) scale(${scale})`;
+        }
+      }
+
+      function hideQuoteCard() {
+        for (const w of appState.activeWhispers) {
+          dismissWhisper(w);
+        }
+      }
+
+      /* =====================================================================
+       * 12. PROXIMITY CHECK: SWIPE OVER LARGE ORBS -> SHOW WARM QUOTE
+       * ===================================================================== */
+      const projVec = new THREE.Vector3();
+
+      function pointToSegmentDistSq(px, py, ax, ay, bx, by) {
+        const abx = bx - ax;
+        const aby = by - ay;
+        const apx = px - ax;
+        const apy = py - ay;
+        const abLenSq = abx * abx + aby * aby;
+        if (abLenSq < 1e-7) return apx * apx + apy * apy;
+        const t = Math.max(0, Math.min(1, (apx * abx + apy * aby) / abLenSq));
+        const cx = ax + abx * t;
+        const cy = ay + aby * t;
+        const dx = px - cx;
+        const dy = py - cy;
+        return dx * dx + dy * dy;
+      }
+
+      function checkOrbHits(prevNx, prevNy, curNx, curNy, source = "hand") {
+        if (appState.mode !== "scattered") return;
+
+        const aspect = window.innerWidth / window.innerHeight;
+        // Generous comfortable radius so hand gliding feels natural & accurate
+        const hitRadius = source === "hand" ? 0.088 : 0.062;
+        const hitRadiusSq = hitRadius * hitRadius;
+
+        let closestIdx = -1;
+        let closestDistSq = Infinity;
+
+        for (let i = 0; i < ORB_COUNT; i++) {
+          const orb = orbData[i];
+          projVec.copy(orb.pos);
+          worldGroup.localToWorld(projVec);
+          projVec.project(camera);
+
+          // Ignore behind camera
+          if (projVec.z > 1 || projVec.z < -1) continue;
+
+          const sx = (projVec.x + 1) * 0.5;
+          const sy = (1 - projVec.y) * 0.5;
+
+          const dSq = pointToSegmentDistSq(
+            sx * aspect, sy,
+            prevNx * aspect, prevNy,
+            curNx * aspect, curNy
+          );
+
+          if (dSq < hitRadiusSq && dSq < closestDistSq) {
+            closestDistSq = dSq;
+            closestIdx = i;
+          }
+        }
+
+        if (closestIdx !== -1) {
+          showWarmQuote(closestIdx);
+        }
+      }
+
+      /* =====================================================================
+       * 13. UI BUTTONS & MOUSE / TOUCH FALLBACK INTERACTION
+       * ===================================================================== */
+      btnMode.addEventListener("click", () => {
+        setMode(appState.mode === "tree" ? "scattered" : "tree");
+      });
+
+      document.querySelectorAll("[data-quick-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setMode(btn.getAttribute("data-quick-mode"));
+          guidePanel.classList.remove("open");
+          btnGuide.classList.remove("active");
+        });
+      });
+
+      document.querySelectorAll("[data-quick-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          guidePanel.classList.remove("open");
+          btnGuide.classList.remove("active");
+          openChristmasCard();
+        });
+      });
+
+      btnSound.addEventListener("click", () => {
+        const on = audio.toggle();
+        btnSoundIcon.textContent = on ? "🎵" : "🔇";
+        btnSound.classList.toggle("active", on);
+      });
+
+      btnGuide.addEventListener("click", () => {
+        guidePanel.classList.toggle("open");
+        btnGuide.classList.toggle("active", guidePanel.classList.contains("open"));
+      });
+
+      btnGuideClose.addEventListener("click", () => {
+        guidePanel.classList.remove("open");
+        btnGuide.classList.remove("active");
+      });
+
+      btnCamMin.addEventListener("click", () => {
+        const min = cameraDock.classList.toggle("minimized");
+        btnCamMin.textContent = min ? "+" : "—";
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          setMode(appState.mode === "tree" ? "scattered" : "tree");
+        } else if (e.code === "Escape") {
+          closeChristmasCard();
+        }
+      });
+
+      // Mouse / Touch interaction on canvas
+      let isDragging = false;
+      let lastDragX = 0;
+
+      function handlePointerMove(clientX, clientY) {
+        // If live camera hand(s) are actively in frame, let camera take priority
+        if (appState.detectedHandCount > 0) return;
+
+        const nx = clientX / window.innerWidth;
+        const ny = clientY / window.innerHeight;
+        const mp = appState.mousePointer;
+
+        const prevX = mp.active ? mp.x : nx;
+        const prevY = mp.active ? mp.y : ny;
+
+        mp.prevX = prevX;
+        mp.prevY = prevY;
+        mp.x = nx;
+        mp.y = ny;
+        mp.vx = (nx - prevX) * 0.75 + mp.vx * 0.25;
+        mp.vy = (ny - prevY) * 0.75 + mp.vy * 0.25;
+        mp.active = true;
+
+        const speed = Math.hypot(nx - prevX, ny - prevY);
+        if (appState.mode === "scattered") {
+          pushTrailPoint(nx, ny, speed, "gold");
+          appState.nebulaVelY += (nx - prevX) * 1.45;
+          appState.nebulaVelX += (ny - prevY) * 0.85;
+          checkOrbHits(prevX, prevY, nx, ny, "mouse");
+        } else if (isDragging) {
+          appState.treeSpinVel += (clientX - lastDragX) * 0.00055;
+        }
+        lastDragX = clientX;
+      }
+
+      sceneCanvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return;
+        isDragging = true;
+        lastDragX = e.clientX;
+        handlePointerMove(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (e.pointerType === "touch") return;
+        isDragging = false;
+      });
+
+      sceneCanvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        handlePointerMove(e.clientX, e.clientY);
+      });
+
+      sceneCanvas.addEventListener("pointerleave", () => {
+        appState.mousePointer.active = false;
+      });
+
+      sceneCanvas.addEventListener("dblclick", () => {
+        setMode(appState.mode === "scattered" ? "tree" : "scattered");
+      });
+
+      // Native Multi-Touch Support for Mobile Phones (Single/Dual Finger Swipe + Pinch Scatter/Gather)
+      const activeTouchesMap = new Map();
+      let initialPinchDist = null;
+      let pinchTriggered = false;
+      let lastTouchDragX = 0;
+
+      function syncTouchPointersArray() {
+        appState.touchPointers = Array.from(activeTouchesMap.values());
+      }
+
+      sceneCanvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        for (const touch of e.changedTouches) {
+          const nx = touch.clientX / w;
+          const ny = touch.clientY / h;
+          const tint = activeTouchesMap.size % 2 === 0 ? "gold" : "ice";
+          activeTouchesMap.set(touch.identifier, {
+            id: touch.identifier,
+            x: nx,
+            y: ny,
+            prevX: nx,
+            prevY: ny,
+            vx: 0,
+            vy: 0,
+            tint
+          });
+          if (appState.mode === "scattered") {
+            pushTrailPoint(nx, ny, 0.012, tint);
+            checkOrbHits(nx, ny, nx, ny, "hand");
+          }
+        }
+        syncTouchPointersArray();
+        if (e.touches.length === 1) {
+          lastTouchDragX = e.touches[0].clientX;
+        } else if (e.touches.length >= 2) {
+          initialPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchTriggered = false;
+        }
+      }, { passive: false });
+
+      sceneCanvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        // Two-finger pinch-out -> scatter, pinch-in -> gather back into tree!
+        if (e.touches.length >= 2 && initialPinchDist !== null) {
+          const curDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = curDist / Math.max(initialPinchDist, 24);
+          if (!pinchTriggered) {
+            if (ratio > 1.24 && appState.mode !== "scattered") {
+              setMode("scattered");
+              pinchTriggered = true;
+            } else if (ratio < 0.78 && appState.mode === "scattered") {
+              setMode("tree");
+              pinchTriggered = true;
+            }
+          }
+        }
+
+        let sumDx = 0;
+        let sumDy = 0;
+        let movedCount = 0;
+
+        for (const touch of e.changedTouches) {
+          const entry = activeTouchesMap.get(touch.identifier);
+          if (!entry) continue;
+          const nx = touch.clientX / w;
+          const ny = touch.clientY / h;
+          const dx = nx - entry.x;
+          const dy = ny - entry.y;
+          entry.prevX = entry.x;
+          entry.prevY = entry.y;
+          entry.x = nx;
+          entry.y = ny;
+          entry.vx = dx * 0.78 + entry.vx * 0.22;
+          entry.vy = dy * 0.78 + entry.vy * 0.22;
+
+          if (appState.mode === "scattered") {
+            const speed = Math.hypot(dx, dy);
+            pushTrailPoint(nx, ny, speed, entry.tint);
+            checkOrbHits(entry.prevX, entry.prevY, nx, ny, "hand");
+            sumDx += dx;
+            sumDy += dy;
+            movedCount++;
+          }
+        }
+
+        if (appState.mode === "scattered" && movedCount > 0) {
+          appState.nebulaVelY += (sumDx / movedCount) * 2.1;
+          appState.nebulaVelX += (sumDy / movedCount) * 1.2;
+        } else if (appState.mode === "tree" && e.touches.length === 1) {
+          const cx = e.touches[0].clientX;
+          appState.treeSpinVel += (cx - lastTouchDragX) * 0.0007;
+          lastTouchDragX = cx;
+        }
+
+        syncTouchPointersArray();
+      }, { passive: false });
+
+      function clearEndedTouches(e) {
+        for (const touch of e.changedTouches) {
+          activeTouchesMap.delete(touch.identifier);
+        }
+        if (e.touches.length < 2) {
+          initialPinchDist = null;
+          pinchTriggered = false;
+        }
+        if (e.touches.length === 1) {
+          lastTouchDragX = e.touches[0].clientX;
+        }
+        syncTouchPointersArray();
+      }
+      sceneCanvas.addEventListener("touchend", clearEndedTouches, { passive: false });
+      sceneCanvas.addEventListener("touchcancel", clearEndedTouches, { passive: false });
+
+      /* =====================================================================
+       * 14. MEDIAPIPE HANDS CAMERA TRACKING & GESTURE ENGINE
+       * ===================================================================== */
+      const HAND_CONNECTIONS_LIST = [
+        [0, 1], [1, 2], [2, 3], [3, 4],
+        [0, 5], [5, 6], [6, 7], [7, 8],
+        [5, 9], [9, 10], [10, 11], [11, 12],
+        [9, 13], [13, 14], [14, 15], [15, 16],
+        [13, 17], [17, 18], [18, 19], [19, 20],
+        [0, 17]
+      ];
+
+      let handsDetector = null;
+      let camStream = null;
+      let camRunning = false;
+      let processingFrame = false;
+      let lastInferenceTime = 0;
+
+      // Gesture debouncing & persistent dual-hand slot tracking
+      let stableGesture = "none";
+      let candidateGesture = "none";
+      let candidateFrames = 0;
+      const handSlots = [
+        { id: 0, active: false, x: 0.5, y: 0.5, vx: 0, vy: 0, tint: "gold" },
+        { id: 1, active: false, x: 0.5, y: 0.5, vx: 0, vy: 0, tint: "ice" }
+      ];
+
+      function dist2D(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
+      function classifyHandGesture(lm) {
+        const wrist = lm[0];
+        const palmScale = Math.max(dist2D(wrist, lm[9]), 0.035);
+
+        // Individual finger extension checks (index, middle, ring, pinky)
+        const indexExt = dist2D(lm[8], wrist) > dist2D(lm[6], wrist) * 1.14;
+        const middleExt = dist2D(lm[12], wrist) > dist2D(lm[10], wrist) * 1.14;
+        const ringExt = dist2D(lm[16], wrist) > dist2D(lm[14], wrist) * 1.12;
+        const pinkyExt = dist2D(lm[20], wrist) > dist2D(lm[18], wrist) * 1.12;
+
+        const indexCurled = dist2D(lm[8], wrist) < dist2D(lm[6], wrist) * 1.07;
+        const middleCurled = dist2D(lm[12], wrist) < dist2D(lm[10], wrist) * 1.07;
+        const ringCurled = dist2D(lm[16], wrist) < dist2D(lm[14], wrist) * 1.07;
+        const pinkyCurled = dist2D(lm[20], wrist) < dist2D(lm[18], wrist) * 1.07;
+
+        const extendedFour =
+          (indexExt ? 1 : 0) + (middleExt ? 1 : 0) + (ringExt ? 1 : 0) + (pinkyExt ? 1 : 0);
+
+        // Thumb extension outward from palm
+        const thumbExtended =
+          dist2D(lm[4], lm[17]) > dist2D(lm[2], lm[17]) * 1.1 &&
+          dist2D(lm[4], lm[5]) > palmScale * 0.36;
+
+        const totalExtended = extendedFour + (thumbExtended ? 1 : 0);
+
+        // Inter-finger spread (normalized by palm size)
+        const dThumbIndex = dist2D(lm[4], lm[8]) / palmScale;
+        const dIndexMiddle = dist2D(lm[8], lm[12]) / palmScale;
+        const dMiddleRing = dist2D(lm[12], lm[16]) / palmScale;
+        const dRingPinky = dist2D(lm[16], lm[20]) / palmScale;
+        const avgFourSpread = (dIndexMiddle + dMiddleRing + dRingPinky) / 3;
+
+        // Palm center & average fingertip distance
+        const palmCenter = {
+          x: (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5,
+          y: (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5
+        };
+        const avgTipToPalm =
+          (dist2D(lm[8], palmCenter) +
+            dist2D(lm[12], palmCenter) +
+            dist2D(lm[16], palmCenter) +
+            dist2D(lm[20], palmCenter)) /
+          (4 * palmScale);
+
+        // 1) INDEX + MIDDLE FINGERS EXTENDED (Ring & Pinky curled):
+        //    - Pressed/pinched tightly together ("食指和中指捏合") -> Christmas Greeting Card
+        //    - Spread apart into V sign ("双指张开" ✌️) -> MERRY CHRISTMAS
+        if (indexExt && middleExt && ringCurled && pinkyCurled) {
+          if (dIndexMiddle < 0.28) {
+            return { type: "pinch", palmCenter, totalExtended, avgFourSpread };
+          }
+          if (dIndexMiddle > 0.35) {
+            return { type: "two", palmCenter, totalExtended, avgFourSpread };
+          }
+          return { type: "neutral", palmCenter, totalExtended, avgFourSpread };
+        }
+
+        // 2) SINGLE FINGER UP ("单指" ☝️: index finger up -> 3D Heart)
+        if (indexExt && middleCurled && ringCurled && pinkyCurled) {
+          return { type: "one", palmCenter, totalExtended, avgFourSpread };
+        }
+
+        // 3) FIVE FINGERS OPEN & SPREAD ("五指张开" 🖐️ -> Scatter & Swipe)
+        if (extendedFour >= 4 && (avgFourSpread > 0.31 || (thumbExtended && dThumbIndex > 0.68))) {
+          return { type: "open", palmCenter, totalExtended, avgFourSpread };
+        }
+
+        // 4) FIVE FINGERS CLOSED TOGETHER ("五指并拢" 🙏 / 握拳 -> Christmas Tree)
+        const flatPressedTogether =
+          extendedFour >= 3 && avgFourSpread < 0.255 && dThumbIndex < 0.65;
+        const curledOrPinchedTogether =
+          extendedFour <= 1 && !indexExt && avgTipToPalm < 0.96;
+
+        if (flatPressedTogether || curledOrPinchedTogether) {
+          return { type: "closed", palmCenter, totalExtended, avgFourSpread };
+        }
+
+        return { type: "neutral", palmCenter, totalExtended, avgFourSpread };
+      }
+
+      function drawHandSkeletons(handEntries) {
+        const w = handOverlay.width;
+        const h = handOverlay.height;
+        handCtx.clearRect(0, 0, w, h);
+        if (!handEntries || handEntries.length === 0) return;
+
+        const tips = new Set([4, 8, 12, 16, 20]);
+
+        for (const entry of handEntries) {
+          const { landmarks, type, tint } = entry;
+          const strokeColor =
+            type === "one"
+              ? "rgba(255, 132, 178, 0.95)"
+              : type === "two"
+                ? "rgba(255, 224, 130, 0.96)"
+                : type === "pinch"
+                  ? "rgba(255, 198, 218, 0.96)"
+                  : type === "open"
+                    ? tint === "ice"
+                      ? "rgba(186, 230, 253, 0.92)"
+                      : "rgba(255, 233, 176, 0.92)"
+                    : type === "closed"
+                      ? "rgba(245, 200, 128, 0.92)"
+                      : "rgba(255, 244, 214, 0.68)";
+
+          handCtx.save();
+          handCtx.lineWidth = 1.8;
+          handCtx.strokeStyle = strokeColor;
+          handCtx.shadowColor = strokeColor;
+          handCtx.shadowBlur = 8;
+
+          for (const [a, b] of HAND_CONNECTIONS_LIST) {
+            const pa = landmarks[a];
+            const pb = landmarks[b];
+            handCtx.beginPath();
+            handCtx.moveTo((1 - pa.x) * w, pa.y * h);
+            handCtx.lineTo((1 - pb.x) * w, pb.y * h);
+            handCtx.stroke();
+          }
+
+          for (let i = 0; i < landmarks.length; i++) {
+            const p = landmarks[i];
+            const x = (1 - p.x) * w;
+            const y = p.y * h;
+            const isTip = tips.has(i);
+            handCtx.beginPath();
+            handCtx.fillStyle = isTip ? "#fff8e1" : strokeColor;
+            handCtx.arc(x, y, isTip ? 3.4 : 2.0, 0, Math.PI * 2);
+            handCtx.fill();
+          }
+          handCtx.restore();
+        }
+      }
+
+      function onHandResults(results) {
+        const multi = results.multiHandLandmarks;
+        if (!multi || multi.length === 0) {
+          drawHandSkeletons([]);
+          handSlots[0].active = false;
+          handSlots[1].active = false;
+          candidateFrames = 0;
+          appState.detectedHandCount = 0;
+          appState.handPointers = [];
+          appState.targetNebulaScale = 1.0;
+          gestureBadge.textContent = "🖐️ 单手或双手轻举至镜头前";
+          return;
+        }
+
+        const count = Math.min(multi.length, 2);
+        appState.detectedHandCount = count;
+
+        // Classify all detected hands (1 or 2)
+        const detections = [];
+        for (let i = 0; i < count; i++) {
+          const lm = multi[i];
+          const info = classifyHandGesture(lm);
+          detections.push({
+            landmarks: lm,
+            type: info.type,
+            rawX: 1 - info.palmCenter.x, // mirrored X
+            rawY: info.palmCenter.y
+          });
+        }
+
+        // Match detections to persistent handSlots (prevents left/right jitter & swapping)
+        const assignedSlots = new Array(count);
+        if (count === 1) {
+          let bestIdx = 0;
+          if (handSlots[0].active && handSlots[1].active) {
+            const d0 = Math.hypot(detections[0].rawX - handSlots[0].x, detections[0].rawY - handSlots[0].y);
+            const d1 = Math.hypot(detections[0].rawX - handSlots[1].x, detections[0].rawY - handSlots[1].y);
+            bestIdx = d1 < d0 ? 1 : 0;
+          } else if (handSlots[1].active && !handSlots[0].active) {
+            bestIdx = 1;
+          }
+          assignedSlots[0] = bestIdx;
+          handSlots[1 - bestIdx].active = false;
+        } else {
+          const costKeep =
+            (handSlots[0].active ? Math.hypot(detections[0].rawX - handSlots[0].x, detections[0].rawY - handSlots[0].y) : 0) +
+            (handSlots[1].active ? Math.hypot(detections[1].rawX - handSlots[1].x, detections[1].rawY - handSlots[1].y) : 0);
+          const costSwap =
+            (handSlots[1].active ? Math.hypot(detections[0].rawX - handSlots[1].x, detections[0].rawY - handSlots[1].y) : 0) +
+            (handSlots[0].active ? Math.hypot(detections[1].rawX - handSlots[0].x, detections[1].rawY - handSlots[0].y) : 0);
+
+          if (handSlots[0].active && handSlots[1].active && costSwap < costKeep) {
+            assignedSlots[0] = 1;
+            assignedSlots[1] = 0;
+          } else if (!handSlots[0].active && !handSlots[1].active) {
+            if (detections[0].rawX <= detections[1].rawX) {
+              assignedSlots[0] = 0;
+              assignedSlots[1] = 1;
+            } else {
+              assignedSlots[0] = 1;
+              assignedSlots[1] = 0;
+            }
+          } else {
+            assignedSlots[0] = 0;
+            assignedSlots[1] = 1;
+          }
+        }
+
+        const alpha = 0.36;
+        const skeletonDrawList = [];
+        const updatedPointers = [];
+        let openCount = 0;
+        let closedCount = 0;
+        let oneCount = 0;
+        let twoCount = 0;
+        let pinchCount = 0;
+        let maxSpeed = 0;
+        let sumDx = 0;
+        let sumDy = 0;
+        let activeSwipeCount = 0;
+
+        for (let i = 0; i < count; i++) {
+          const det = detections[i];
+          const slot = handSlots[assignedSlots[i]];
+
+          if (!slot.active) {
+            slot.x = det.rawX;
+            slot.y = det.rawY;
+            slot.vx = 0;
+            slot.vy = 0;
+            slot.active = true;
+          }
+
+          const prevX = slot.x;
+          const prevY = slot.y;
+          slot.x += (det.rawX - slot.x) * alpha;
+          slot.y += (det.rawY - slot.y) * alpha;
+
+          const dx = slot.x - prevX;
+          const dy = slot.y - prevY;
+          const speed = Math.hypot(dx, dy);
+          if (speed > maxSpeed) maxSpeed = speed;
+
+          slot.vx = dx * 0.8 + slot.vx * 0.2;
+          slot.vy = dy * 0.8 + slot.vy * 0.2;
+
+          if (det.type === "open") openCount++;
+          if (det.type === "closed") closedCount++;
+          if (det.type === "one") oneCount++;
+          if (det.type === "two") twoCount++;
+          if (det.type === "pinch") pinchCount++;
+
+          const isSwipeActive =
+            det.type === "open" ||
+            (appState.mode === "scattered" &&
+              det.type !== "closed" &&
+              det.type !== "one" &&
+              det.type !== "two" &&
+              det.type !== "pinch");
+
+          skeletonDrawList.push({
+            landmarks: det.landmarks,
+            type: det.type,
+            tint: slot.tint
+          });
+
+          updatedPointers.push({
+            id: slot.id,
+            x: slot.x,
+            y: slot.y,
+            prevX,
+            prevY,
+            vx: slot.vx,
+            vy: slot.vy,
+            isOpen: isSwipeActive,
+            type: det.type,
+            tint: slot.tint
+          });
+
+          if (isSwipeActive && appState.mode === "scattered") {
+            pushTrailPoint(slot.x, slot.y, speed, slot.tint);
+            checkOrbHits(prevX, prevY, slot.x, slot.y, "hand");
+            sumDx += dx;
+            sumDy += dy;
+            activeSwipeCount++;
+          }
+        }
+
+        drawHandSkeletons(skeletonDrawList);
+        appState.handPointers = updatedPointers;
+
+        // Dual-hand clasp ("双手合拢") & dual-hand expand ("双手展开") detection
+        let twoHandsClasped = false;
+        if (count === 2) {
+          const span = Math.hypot(
+            updatedPointers[0].x - updatedPointers[1].x,
+            updatedPointers[0].y - updatedPointers[1].y
+          );
+          if (span < 0.165 && openCount < 2 && pinchCount === 0 && oneCount === 0 && twoCount === 0) {
+            twoHandsClasped = true;
+          }
+          if (appState.mode === "scattered" && openCount >= 1 && !twoHandsClasped) {
+            const clampedSpan = Math.max(0.18, Math.min(0.75, span));
+            appState.targetNebulaScale = 0.86 + ((clampedSpan - 0.18) / 0.57) * 0.36;
+          } else {
+            appState.targetNebulaScale = 1.0;
+          }
+        } else {
+          appState.targetNebulaScale = 1.0;
+        }
+
+        // Combined single-hand / dual-hand state decision across all 5 gestures
+        let desiredGesture = "neutral";
+        if (pinchCount >= 1) {
+          desiredGesture = "pinch";
+        } else if (oneCount >= 1 && openCount === 0 && twoCount === 0) {
+          desiredGesture = "one";
+        } else if (twoCount >= 1 && openCount === 0) {
+          desiredGesture = "two";
+        } else if (count === 1) {
+          if (openCount === 1) desiredGesture = "open";
+          else if (closedCount === 1) desiredGesture = "closed";
+        } else {
+          if (twoHandsClasped || (closedCount >= 1 && openCount === 0)) {
+            desiredGesture = "closed";
+          } else if (openCount >= 1) {
+            desiredGesture = "open";
+          }
+        }
+
+        // Debounce transitions (~4 frames ~135ms)
+        if (desiredGesture !== "neutral") {
+          if (desiredGesture === candidateGesture) {
+            candidateFrames++;
+          } else {
+            candidateGesture = desiredGesture;
+            candidateFrames = 1;
+          }
+
+          const neededFrames = desiredGesture === "pinch" ? 5 : 4;
+          if (candidateFrames >= neededFrames && stableGesture !== candidateGesture) {
+            stableGesture = candidateGesture;
+            if (stableGesture === "pinch") {
+              openChristmasCard();
+            } else if (stableGesture === "one") {
+              setMode("heart");
+            } else if (stableGesture === "two") {
+              setMode("text");
+            } else if (stableGesture === "open") {
+              setMode("scattered");
+            } else if (stableGesture === "closed") {
+              setMode("tree");
+            }
+          }
+        }
+
+        // Apply smooth nebula rotation from average movement of 1 or 2 active open hands
+        if (activeSwipeCount > 0 && appState.mode === "scattered") {
+          const avgDx = sumDx / activeSwipeCount;
+          const avgDy = sumDy / activeSwipeCount;
+          appState.nebulaVelY += avgDx * 2.85;
+          appState.nebulaVelX += avgDy * 1.55;
+        }
+
+        // Update live gesture badge with clear feedback for all 5 gestures
+        const prefix = count === 2 ? "双手" : "单手";
+        if (desiredGesture === "pinch") {
+          gestureBadge.textContent = "💌 食指中指捏合 · 展开圣诞贺卡";
+        } else if (desiredGesture === "one") {
+          gestureBadge.textContent = "❤️ 单指 · 星光凝聚爱心";
+        } else if (desiredGesture === "two") {
+          gestureBadge.textContent = "✨ 双指张开 · MERRY CHRISTMAS";
+        } else if (desiredGesture === "closed") {
+          gestureBadge.textContent = twoHandsClasped
+            ? "🎄 双手合拢 · 汇聚圣诞树"
+            : `🎄 ${prefix}五指并拢 · 汇聚圣诞树`;
+        } else if (activeSwipeCount > 0 && appState.mode === "scattered") {
+          gestureBadge.textContent =
+            maxSpeed > 0.008
+              ? `💫 ${prefix}滑动星海 · 触碰发光星辰`
+              : `✨ ${prefix}张开 · 漫天星散（可挥手划动）`;
+        } else if (desiredGesture === "open") {
+          gestureBadge.textContent = `✨ 识别到${prefix}五指张开…`;
+        } else {
+          gestureBadge.textContent = `🌙 ${prefix}识别中 · 张开/并拢/单指/双指/捏合`;
+        }
+      }
+
+      async function initHandsModel() {
+        if (handsDetector) return handsDetector;
+        if (typeof Hands === "undefined") {
+          throw new Error("MediaPipe Hands 库未能加载");
+        }
+        handsDetector = new Hands({
+          locateFile: (file) =>
+            `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+        });
+        handsDetector.setOptions({
+          maxNumHands: 2,
+          modelComplexity: isMobileDevice ? 0 : 1,
+          minDetectionConfidence: isMobileDevice ? 0.56 : 0.62,
+          minTrackingConfidence: isMobileDevice ? 0.5 : 0.55
+        });
+        handsDetector.onResults(onHandResults);
+        return handsDetector;
+      }
+
+      async function startCamera() {
+        if (camRunning) return;
+
+        cameraFallback.classList.remove("hidden");
+        cameraFallbackMsg.textContent = "正在连接摄像头并加载手势模型…";
+        btnCamRetry.style.display = "none";
+        gestureBadge.textContent = "📷 正在开启手势镜头…";
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error(
+              window.isSecureContext
+                ? "当前浏览器环境不支持摄像头访问"
+                : "NON_HTTPS"
+            );
+          }
+
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: isMobileDevice ? 480 : 640 },
+              height: { ideal: isMobileDevice ? 360 : 480 },
+              facingMode: "user"
+            },
+            audio: false
+          });
+
+          webcamVideo.setAttribute("playsinline", "");
+          webcamVideo.setAttribute("webkit-playsinline", "");
+          webcamVideo.srcObject = camStream;
+          await webcamVideo.play();
+
+          handOverlay.width = webcamVideo.videoWidth || 320;
+          handOverlay.height = webcamVideo.videoHeight || 240;
+
+          await initHandsModel();
+
+          camRunning = true;
+          camLiveDot.classList.remove("error");
+          camLiveDot.classList.add("live");
+          cameraFallback.classList.add("hidden");
+          btnCamToggle.textContent = "暂停";
+          gestureBadge.textContent = "🖐️ 单手或双手轻举至镜头前";
+
+          pumpCameraFrames();
+        } catch (err) {
+          console.warn("Camera init notice:", err);
+          camLiveDot.classList.remove("live");
+          camLiveDot.classList.add("error");
+          cameraFallback.classList.remove("hidden");
+          btnCamRetry.style.display = "inline-block";
+          btnCamToggle.textContent = "开启";
+          const isFileProto = window.location.protocol === "file:";
+          if (!window.isSecureContext || err.message === "NON_HTTPS") {
+            cameraFallbackMsg.textContent = isFileProto
+              ? "手机开启镜头需通过 HTTPS 网址打开，现在可直接用手指滑动、双指张合完整互动 ✨"
+              : "开启摄像头需使用 HTTPS 安全链接，现在也可直接用手指/鼠标滑动完整体验 ✨";
+          } else {
+            cameraFallbackMsg.textContent =
+              "未能开启镜头，点击下方重试并允许权限；也可直接用手指/鼠标滑动星海 ✨";
+          }
+          gestureBadge.textContent = isMobileDevice ? "👆 触屏互动已就绪" : "🖱️ 鼠标/触屏模式可用";
+        }
+      }
+
+      function stopCamera() {
+        camRunning = false;
+        if (camStream) {
+          camStream.getTracks().forEach((t) => t.stop());
+          camStream = null;
+        }
+        webcamVideo.srcObject = null;
+        drawHandSkeletons([]);
+        handSlots[0].active = false;
+        handSlots[1].active = false;
+        appState.detectedHandCount = 0;
+        appState.handPointers = [];
+        appState.targetNebulaScale = 1.0;
+        camLiveDot.classList.remove("live");
+        cameraFallback.classList.remove("hidden");
+        cameraFallbackMsg.textContent = "手势镜头已暂停，点击随时重新开启";
+        btnCamRetry.style.display = "inline-block";
+        btnCamToggle.textContent = "开启";
+        gestureBadge.textContent = "⏸️ 镜头已暂停（支持鼠标互动）";
+      }
+
+      async function pumpCameraFrames() {
+        if (!camRunning) return;
+        const now = performance.now();
+        // Run hand tracking around ~28fps to keep WebGL at silky 60fps
+        const minInterval = isMobileDevice ? 45 : 34;
+        if (
+          !processingFrame &&
+          webcamVideo.readyState >= 2 &&
+          handsDetector &&
+          now - lastInferenceTime > minInterval
+        ) {
+          processingFrame = true;
+          lastInferenceTime = now;
+          try {
+            await handsDetector.send({ image: webcamVideo });
+          } catch (e) {
+            // Silently recover on transient frame drop
+          } finally {
+            processingFrame = false;
+          }
+        }
+        if (camRunning) {
+          requestAnimationFrame(pumpCameraFrames);
+        }
+      }
+
+      btnCamToggle.addEventListener("click", () => {
+        if (camRunning) stopCamera();
+        else startCamera();
+      });
+
+      btnCamRetry.addEventListener("click", () => {
+        startCamera();
+      });
+
+      // Automatically request camera on load so bottom-right preview comes alive right away
+      setTimeout(() => {
+        startCamera();
+      }, 450);
+
+      /* =====================================================================
+       * 15. MAIN 60FPS ANIMATION & PARTICLE PHYSICS LOOP
+       * ===================================================================== */
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      const planeZ0 = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+      const pointerWorld = new THREE.Vector3();
+      const pointerLocal = new THREE.Vector3();
+
+      let scatterMix = 1.0;
+      let heartMix = 0.0;
+      let textMix = 0.0;
+      let lastFrameTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+        const t = now * 0.001;
+
+        // 1) Opening convergence timeline: starts as floating stardust, swirls into Christmas tree
+        if (appState.mode === "intro") {
+          const elapsed = now - appState.introStart;
+          if (elapsed >= appState.introConvergeDelay + appState.introDuration) {
+            appState.introComplete = true;
+            appState.mode = "tree";
+            introCaption.classList.add("fade-out");
+            updateModeUI();
+          }
+        }
+
+        const isTreeTarget =
+          appState.mode === "tree" ||
+          (appState.mode === "intro" && now - appState.introStart > appState.introConvergeDelay);
+        const isHeartTarget = appState.mode === "heart";
+        const isTextTarget = appState.mode === "text";
+        const isScatteredTarget = !isTreeTarget && !isHeartTarget && !isTextTarget;
+
+        const targetScatterMix = isScatteredTarget ? 1.0 : 0.0;
+        const mixRate = appState.mode === "intro" ? 1.55 : 3.1;
+        scatterMix += (targetScatterMix - scatterMix) * Math.min(1, dt * mixRate);
+        heartMix += ((isHeartTarget ? 1.0 : 0.0) - heartMix) * Math.min(1, dt * 3.4);
+        textMix += ((isTextTarget ? 1.0 : 0.0) - textMix) * Math.min(1, dt * 3.4);
+
+        treeMat.uniforms.uTime.value = t;
+        treeMat.uniforms.uScatterMix.value = scatterMix;
+        mainTreeMat.uniforms.uTime.value = t;
+        mainTreeMat.uniforms.uScatterMix.value = scatterMix;
+        mainTreeMat.uniforms.uHeartMix.value = heartMix;
+        mainTreeMat.uniforms.uTextMix.value = textMix;
+        orbMat.uniforms.uTime.value = t;
+        orbMat.uniforms.uScatterMix.value = scatterMix;
+        ringMat.uniforms.uTime.value = t;
+
+        // 2) World rotation & gentle swipe inertia
+        if (isTreeTarget) {
+          appState.treeRotationY += dt * 0.24 + appState.treeSpinVel;
+          appState.treeSpinVel *= 0.94;
+          appState.nebulaRotX *= 0.92;
+          appState.nebulaRotY *= 0.92;
+          worldGroup.rotation.y = appState.treeRotationY + appState.nebulaRotY;
+          worldGroup.rotation.x += (0 - worldGroup.rotation.x) * Math.min(1, dt * 3.5);
+        } else if (isHeartTarget) {
+          // Gentle romantic front-facing sway for 3D Heart (never turns edge-on too long)
+          const targetY = Math.sin(t * 0.65) * 0.34;
+          worldGroup.rotation.y += (targetY - worldGroup.rotation.y) * Math.min(1, dt * 3.8);
+          worldGroup.rotation.x += (0 - worldGroup.rotation.x) * Math.min(1, dt * 3.8);
+          appState.treeRotationY = worldGroup.rotation.y;
+          appState.nebulaRotY = 0;
+        } else if (isTextTarget) {
+          // Keep MERRY CHRISTMAS facing cleanly forward with delicate floating shimmer
+          const targetY = Math.sin(t * 0.55) * 0.09;
+          worldGroup.rotation.y += (targetY - worldGroup.rotation.y) * Math.min(1, dt * 4.8);
+          worldGroup.rotation.x += (Math.cos(t * 0.48) * 0.03 - worldGroup.rotation.x) * Math.min(1, dt * 4.5);
+          appState.treeRotationY = worldGroup.rotation.y;
+          appState.nebulaRotY = 0;
+        } else {
+          appState.nebulaRotY += appState.nebulaVelY * dt * 1.65 + dt * 0.035;
+          appState.nebulaRotX = Math.max(
+            -0.38,
+            Math.min(0.38, appState.nebulaRotX + appState.nebulaVelX * dt * 1.1)
+          );
+          appState.nebulaVelY *= 0.92;
+          appState.nebulaVelX *= 0.9;
+          worldGroup.rotation.y = appState.treeRotationY + appState.nebulaRotY;
+          worldGroup.rotation.x += (appState.nebulaRotX - worldGroup.rotation.x) * Math.min(1, dt * 4.0);
+        }
+
+        // Smooth scale: gentle heartbeat in Heart mode, responsive fit in Text mode, dual-hand breath in Scatter mode
+        const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+        let scaleTarget = 1.0;
+        if (isHeartTarget) {
+          // Romantic gentle heartbeat pulse
+          const beat = Math.pow(Math.max(0, Math.sin(t * 3.2)), 6) * 0.055;
+          scaleTarget = (aspect < 1.0 ? 0.94 : 1.04) + beat;
+        } else if (isTextTarget) {
+          scaleTarget = aspect < 1.0 ? Math.max(0.68, aspect * 1.38) : 1.02;
+        } else if (isScatteredTarget) {
+          scaleTarget = appState.targetNebulaScale;
+        }
+        appState.nebulaScale += (scaleTarget - appState.nebulaScale) * Math.min(1, dt * 4.2);
+        worldGroup.scale.setScalar(appState.nebulaScale);
+
+        // Compute active swipe forces for 1 hand, 2 hands, or mouse in local worldGroup coordinates
+        const swipeForces = [];
+        if (appState.mode === "scattered") {
+          const activePointers = getActiveSwipePointers();
+          for (const ptr of activePointers) {
+            pointerNDC.set(ptr.x * 2 - 1, -(ptr.y * 2 - 1));
+            raycaster.setFromCamera(pointerNDC, camera);
+            if (raycaster.ray.intersectPlane(planeZ0, pointerWorld)) {
+              const localPos = pointerWorld.clone();
+              worldGroup.worldToLocal(localPos);
+              swipeForces.push({
+                x: localPos.x,
+                y: localPos.y,
+                z: localPos.z,
+                vx: ptr.vx * 58,
+                vy: -ptr.vy * 58
+              });
+            }
+            ptr.vx *= 0.85;
+            ptr.vy *= 0.85;
+          }
+        }
+        const swipeCount = swipeForces.length;
+
+        // 3) Update Main Particles (Tree / Scattered / Heart / MERRY CHRISTMAS)
+        const posArr = treeGeo.attributes.position.array;
+        const isStructuredShape = isTreeTarget || isHeartTarget || isTextTarget;
+        const springK = isTextTarget
+          ? 8.4
+          : isHeartTarget
+            ? 6.8
+            : isTreeTarget
+              ? appState.mode === "intro"
+                ? 3.2
+                : 5.4
+              : 1.85;
+        const damping = isStructuredShape ? 0.83 : 0.91;
+
+        for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
+          const i3 = i * 3;
+          let tx, ty, tz;
+
+          if (isTreeTarget) {
+            tx = treePositions[i3];
+            ty = treePositions[i3 + 1];
+            tz = treePositions[i3 + 2];
+          } else if (isHeartTarget) {
+            tx = heartPositions[i3];
+            ty = heartPositions[i3 + 1];
+            tz = heartPositions[i3 + 2];
+          } else if (isTextTarget) {
+            tx = textPositions[i3];
+            ty = textPositions[i3 + 1];
+            tz = textPositions[i3 + 2];
+          } else {
+            // Dreamy gentle nebula float
+            const ph = phases[i];
+            tx = scatterPositions[i3] + Math.sin(t * 0.48 + ph) * 0.36;
+            ty = scatterPositions[i3 + 1] + Math.cos(t * 0.42 + ph * 1.3) * 0.32;
+            tz = scatterPositions[i3 + 2] + Math.sin(t * 0.38 + ph * 0.7) * 0.28;
+          }
+
+          const cx = posArr[i3];
+          const cy = posArr[i3 + 1];
+          const cz = posArr[i3 + 2];
+
+          const dx = tx - cx;
+          const dy = ty - cy;
+          const dz = tz - cz;
+
+          // Enchanting spiral swirl when gathering back into the tree!
+          let swirlX = 0;
+          let swirlZ = 0;
+          if (isTreeTarget) {
+            const distSq = dx * dx + dz * dz;
+            if (distSq > 0.08) {
+              const swirlStrength = Math.min(2.6, Math.sqrt(distSq) * 0.95);
+              swirlX = -dz * swirlStrength * 0.65;
+              swirlZ = dx * swirlStrength * 0.65;
+            }
+          }
+
+          velocities[i3] = (velocities[i3] + (dx * springK + swirlX) * dt) * damping;
+          velocities[i3 + 1] = (velocities[i3 + 1] + dy * springK * dt) * damping;
+          velocities[i3 + 2] = (velocities[i3 + 2] + (dz * springK + swirlZ) * dt) * damping;
+
+          // Single-hand / dual-hand / cursor fluid swipe impulse in scattered particle mode
+          for (let f = 0; f < swipeCount; f++) {
+            const sf = swipeForces[f];
+            const px = cx - sf.x;
+            const py = cy - sf.y;
+            const pz = (cz - sf.z) * 0.42;
+            const dSq = px * px + py * py + pz * pz;
+            if (dSq < 9.5) {
+              const influence = 1 - dSq / 9.5;
+              const invD = 1 / (Math.sqrt(dSq) + 0.35);
+              velocities[i3] += (sf.vx * 0.24 + px * invD * 0.12) * influence;
+              velocities[i3 + 1] += (sf.vy * 0.24 + py * invD * 0.12) * influence;
+              velocities[i3 + 2] += (Math.sin(t * 2 + phases[i]) * 0.14) * influence;
+            }
+          }
+
+          posArr[i3] += velocities[i3] * dt * 3.0;
+          posArr[i3 + 1] += velocities[i3 + 1] * dt * 3.0;
+          posArr[i3 + 2] += velocities[i3 + 2] * dt * 3.0;
+        }
+        treeGeo.attributes.position.needsUpdate = true;
+
+        // 4) Update Tree-Top Crystalline Star
+        const sArr = starGeo.attributes.position.array;
+        const starLerp = Math.min(1, dt * (isStructuredShape ? 3.4 : 2.2));
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const i3 = i * 3;
+          let tx, ty, tz;
+          if (isTreeTarget) {
+            tx = starTreePos[i3];
+            ty = starTreePos[i3 + 1] + Math.sin(t * 1.8) * 0.04;
+            tz = starTreePos[i3 + 2];
+          } else if (isHeartTarget) {
+            tx = starTreePos[i3] * 0.72;
+            ty = starTreePos[i3 + 1] - 0.55 + Math.sin(t * 2.2) * 0.05;
+            tz = starTreePos[i3 + 2];
+          } else if (isTextTarget) {
+            tx = starTreePos[i3] * 0.78;
+            ty = starTreePos[i3 + 1] - 1.15 + Math.sin(t * 2.0) * 0.05;
+            tz = starTreePos[i3 + 2];
+          } else {
+            tx = starScatterPos[i3];
+            ty = starScatterPos[i3 + 1] + Math.cos(t * 0.6 + i) * 0.25;
+            tz = starScatterPos[i3 + 2];
+          }
+
+          sArr[i3] += (tx - sArr[i3]) * starLerp;
+          sArr[i3 + 1] += (ty - sArr[i3 + 1]) * starLerp;
+          sArr[i3 + 2] += (tz - sArr[i3 + 2]) * starLerp;
+        }
+        starGeo.attributes.position.needsUpdate = true;
+
+        // 5) Update 18 Large Warm Memory Orbs
+        const oPosArr = orbGeo.attributes.position.array;
+        const oGlowArr = orbGeo.attributes.aGlow.array;
+        const orbSpring = isStructuredShape ? 4.4 : 2.3;
+
+        for (let i = 0; i < ORB_COUNT; i++) {
+          const orb = orbData[i];
+          const i3 = i * 3;
+          const target = isTreeTarget
+            ? orb.treePos
+            : isHeartTarget
+              ? orb.heartPos
+              : isTextTarget
+                ? orb.textPos
+                : orb.scatterPos;
+          const bobX = isStructuredShape ? 0 : Math.sin(t * 0.65 + orb.bobSeed) * 0.24;
+          const bobY = Math.cos(t * 0.8 + orb.bobSeed) * (isStructuredShape ? 0.04 : 0.28);
+
+          const dx = target.x + bobX - orb.pos.x;
+          const dy = target.y + bobY - orb.pos.y;
+          const dz = target.z - orb.pos.z;
+
+          orb.vel.x = (orb.vel.x + dx * orbSpring * dt) * 0.88;
+          orb.vel.y = (orb.vel.y + dy * orbSpring * dt) * 0.88;
+          orb.vel.z = (orb.vel.z + dz * orbSpring * dt) * 0.88;
+
+          // Gentle reactive sway when single/dual hands swipe close to a large orb
+          for (let f = 0; f < swipeCount; f++) {
+            const sf = swipeForces[f];
+            const px = orb.pos.x - sf.x;
+            const py = orb.pos.y - sf.y;
+            const dSq = px * px + py * py;
+            if (dSq < 6.5) {
+              const infl = 1 - dSq / 6.5;
+              orb.vel.x += sf.vx * 0.14 * infl;
+              orb.vel.y += sf.vy * 0.14 * infl;
+            }
+          }
+
+          orb.pos.x += orb.vel.x * dt * 2.8;
+          orb.pos.y += orb.vel.y * dt * 2.8;
+          orb.pos.z += orb.vel.z * dt * 2.8;
+
+          oPosArr[i3] = orb.pos.x;
+          oPosArr[i3 + 1] = orb.pos.y;
+          oPosArr[i3 + 2] = orb.pos.z;
+
+          // Smooth bloom glow decay; discovered orbs keep a gentle warm shimmer
+          const restGlow = orb.discovered ? 0.26 : 0.0;
+          orb.bloom += (restGlow - orb.bloom) * Math.min(1, dt * 2.4);
+          oGlowArr[i] = orb.bloom;
+        }
+        orbGeo.attributes.position.needsUpdate = true;
+        orbGeo.attributes.aGlow.needsUpdate = true;
+
+        // 6) Update Sparkle Burst Particles
+        const bPosArr = burstGeo.attributes.position.array;
+        const bSizeArr = burstGeo.attributes.aSize.array;
+        for (let i = 0; i < BURST_POOL; i++) {
+          if (burstLife[i] <= 0) continue;
+          const i3 = i * 3;
+          burstLife[i] -= dt * 1.15;
+          if (burstLife[i] <= 0) {
+            burstLife[i] = 0;
+            bSizeArr[i] = 0;
+            continue;
+          }
+          burstVel[i3] *= 0.96;
+          burstVel[i3 + 1] = burstVel[i3 + 1] * 0.96 - dt * 0.55;
+          burstVel[i3 + 2] *= 0.96;
+          bPosArr[i3] += burstVel[i3] * dt;
+          bPosArr[i3 + 1] += burstVel[i3 + 1] * dt;
+          bPosArr[i3 + 2] += burstVel[i3 + 2] * dt;
+          bSizeArr[i] = Math.max(0, burstLife[i] * 2.6);
+        }
+        burstGeo.attributes.position.needsUpdate = true;
+        burstGeo.attributes.aSize.needsUpdate = true;
+
+        // 7) Base Frost Ring gentle visibility & spin (only shown for Tree mode)
+        baseRing.rotation.y = -t * 0.14;
+        baseRing.visible = isTreeTarget && scatterMix < 0.82;
+        baseRing.scale.setScalar(1 - scatterMix * 0.35);
+
+        // 8) Gentle Falling Background Snowflakes
+        const snArr = snowGeo.attributes.position.array;
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          const i3 = i * 3;
+          snArr[i3 + 1] -= snowSpeeds[i] * dt;
+          snArr[i3] += Math.sin(t * 0.6 + snowPhases[i]) * 0.004;
+          if (snArr[i3 + 1] < -8.2) {
+            snArr[i3 + 1] = 8.4;
+            snArr[i3] = (Math.random() - 0.5) * 26;
+          }
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+
+        // Render 3D scene, 2D starlight trail & orb-anchored floating whispers
+        renderer.render(scene, camera);
+        renderTrail();
+        updateOrbWhispers(now, dt);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
